@@ -1,0 +1,44 @@
+services:
+  wiz-light:
+    image: ghcr.io/scopeddlol/rokuwiz:${IMAGE_TAG:-latest}
+    # Retain the original service/volume names to carry saved WiZ settings forward.
+    build: .
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+    environment:
+      WIZ_IP: "${WIZ_IP:-192.168.1.203}"
+      ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
+      ROKU_URL: "http://roku:8000"
+    volumes:
+      - wiz-settings:/app/data
+    depends_on:
+      roku:
+        condition: service_started
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+  roku:
+    image: ghcr.io/scopeddlol/rokuwiz-roku:${IMAGE_TAG:-latest}
+    build:
+      context: .
+      dockerfile: Dockerfile.roku
+    restart: unless-stopped
+    init: true
+    environment:
+      TV_IP: "${TV_IP:-}"
+    volumes:
+      - roku-data:/data
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  wiz-settings:
+  roku-data:

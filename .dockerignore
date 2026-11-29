@@ -1,0 +1,18 @@
+.git
+.codex
+.agents
+node_modules
+data
+*.log
+.DS_Store
+.env
+*.test.mjs
+README.md
+Start WiZ.command
+
+**/.git
+**/node_modules
+**/dist
+**/data
+vendor/roku/screenshots
+vendor/roku/dev

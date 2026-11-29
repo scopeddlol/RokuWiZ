@@ -1,0 +1,12 @@
+FROM --platform=$BUILDPLATFORM alpine:3.22 AS directories
+RUN mkdir -p /empty-data
+
+FROM python:3.13-alpine
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PORT=8000 DATA_DIR=/data
+WORKDIR /app
+COPY vendor/roku/backend/ ./backend/
+COPY --from=directories --chown=1000:1000 /empty-data /data
+USER 1000:1000
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+CMD ["python", "backend/server.py"]
