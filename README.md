@@ -62,14 +62,22 @@ Set `IMAGE_TAG` in `.env` to deploy a particular published version. Keep the ima
 
 ## Network access
 
-The default deployment publishes only `127.0.0.1:3000`. For access from another device on your trusted LAN, set both:
+The default Compose configuration publishes only `127.0.0.1:3000`. For access from another device on your trusted LAN, add these settings to the `.env` file next to your Compose file. Keep any existing settings.
 
 ```dotenv
 BIND_ADDRESS=0.0.0.0
-ALLOWED_HOSTS=192.168.1.10,smart-home.local
+ALLOWED_HOSTS=192.168.1.150
 ```
 
-Replace the example with the Docker host's actual address/name, without ports. Then open `http://192.168.1.10:3000`. Localhost remains allowed. This panel has no login; keep it on your trusted network.
+Replace `192.168.1.150` with the Docker host's LAN IP. If you also use a LAN hostname in your browser, add it to the comma-separated list, for example `192.168.1.150,smart-home.local`. Leave the scheme and port out of `ALLOWED_HOSTS`.
+
+If the panel is already running, apply the settings by recreating the web container:
+
+```sh
+docker compose up -d --no-deps --no-build wiz-light
+```
+
+Open `http://192.168.1.150:3000` from your LAN, or use your configured `APP_PORT`. If the page returns HTTP 403 with “Use the local app address,” check that the address in the browser appears in `ALLOWED_HOSTS` and that you ran the command from the directory containing the Compose file and `.env`. If your Compose file already publishes `3000:3000` directly, you only need the `ALLOWED_HOSTS` setting. The panel has no login, so keep it on your trusted network.
 
 The containers must reach the bulb over UDP 38899 and Roku over HTTP 8060. No incoming UDP port mappings are needed. Wi-Fi client isolation, VPNs or firewalls can block access. On macOS/Windows, allow Docker Desktop local-network access when prompted.
 
