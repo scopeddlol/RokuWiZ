@@ -1,7 +1,7 @@
-# Linux only. Use with: docker compose -f compose.yaml -f compose.host.yaml up -d --build
-# Host networking enables Roku SSDP multicast discovery.
+# Linux only. Use with: docker compose -f compose.yaml -f compose.host.yaml up -d --build --remove-orphans
+# Host networking lets Govee lights and Rokus be discovered automatically.
 services:
-  wiz-light:
+  goku:
     network_mode: host
     ports: !reset []
     environment:

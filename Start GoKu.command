@@ -6,8 +6,8 @@ if ! command -v docker >/dev/null 2>&1; then
   read -k 1
   exit 1
 fi
-if ! docker compose up -d --build; then
-  echo "Could not start RokuWiZ. Check that Docker Desktop is running."
+if ! docker compose up -d --build --remove-orphans; then
+  echo "Could not start GoKu. Check that Docker Desktop is running."
   read -k 1
   exit 1
 fi
