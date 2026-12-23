@@ -1,18 +1,19 @@
 services:
-  wiz-light:
+  goku:
     image: ghcr.io/scopeddlol/rokuwiz:${IMAGE_TAG:-latest}
-    # Retain the original service/volume names to carry saved WiZ settings forward.
     build: .
     restart: unless-stopped
     init: true
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-3000}:3000"
+      # Govee lights always send their replies to this port, so it can't be changed.
+      - "4002:4002/udp"
     environment:
-      WIZ_IP: "${WIZ_IP:-192.168.1.203}"
+      GOVEE_IPS: "${GOVEE_IPS:-}"
       ALLOWED_HOSTS: "${ALLOWED_HOSTS:-}"
       ROKU_URL: "http://roku:8000"
     volumes:
-      - wiz-settings:/app/data
+      - goku-data:/app/data
     depends_on:
       roku:
         condition: service_started
@@ -40,5 +41,6 @@ services:
       - no-new-privileges:true
 
 volumes:
-  wiz-settings:
+  goku-data:
+  # Holds the saved TV and automations. Renaming it would lose them.
   roku-data:

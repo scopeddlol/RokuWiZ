@@ -1,7 +1,6 @@
 import { Cable, HdmiPort, Plug, RadioTower } from "lucide-react";
-import { motion } from "motion/react";
 import { ModuleCard } from "@/components/module-card";
-import { useApps, useCommand, useStatus } from "@/lib/api";
+import { useApps, useCommand, useConfigured, useStatus } from "@/lib/api";
 import { brandFor } from "@/lib/brands";
 import { useIsDark } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -25,50 +24,36 @@ function PortIcon({ id, name }: { id: string; name: string }) {
 }
 
 export function Inputs() {
-  const { data: status } = useStatus();
-  const { data: apps } = useApps(!!status?.configured);
+  const configured = useConfigured();
+  const { data: activeId } = useStatus((s) => s.app?.id ?? null);
+  const { data: apps } = useApps(configured);
   const cmd = useCommand();
   const inputs = (apps ?? []).filter((a) => a.type === "tvin");
-  const activeId = status?.app?.id;
+
+  if (!inputs.length) return null;
 
   return (
-    <ModuleCard title="Inputs" icon={HdmiPort}>
-      {inputs.length === 0 ? (
-        <p className="py-3 text-center text-sm text-muted-foreground">
-          {apps ? "This Roku has no TV inputs." : "Loading…"}
-        </p>
-      ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]">
-          {inputs.map((input) => {
-            const active = input.id === activeId;
-            return (
-              <motion.button
-                key={input.id}
-                type="button"
-                whileTap={{ scale: 0.96 }}
-                onClick={() => cmd.launch(input.id)}
-                className={cn(
-                  "flex items-center gap-3 rounded-2xl bg-key p-3 text-left ring-1 ring-transparent transition-colors hover:bg-key-hover",
-                  active && "bg-primary/10 ring-primary/60",
-                )}
-              >
-                <div
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-xl bg-background/60 text-muted-foreground [&_svg]:size-5",
-                    active && "text-primary",
-                  )}
-                >
-                  <PortIcon id={input.id} name={input.name} />
-                </div>
-                <div className="min-w-0">
-                  <div className="truncate text-sm font-medium">{input.name}</div>
-                  <div className="text-xs text-muted-foreground">{portLabel(input.id)}</div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
-      )}
+    <ModuleCard title="Inputs">
+      <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+        {inputs.map((input) => {
+          const active = input.id === activeId;
+          return (
+            <button
+              key={input.id}
+              type="button"
+              title={portLabel(input.id)}
+              aria-pressed={active}
+              onClick={() => cmd.launch(input.id)}
+              className={cn("key flex min-w-0 items-center gap-3 h-14 rounded-2xl px-4 text-left", active && "ring-1 ring-accent")}
+            >
+              <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&_img]:size-6 [&_svg]:size-5">
+                <PortIcon id={input.id} name={input.name} />
+              </span>
+              <span className="min-w-0 truncate text-sm font-medium">{input.name}</span>
+            </button>
+          );
+        })}
+      </div>
     </ModuleCard>
   );
 }

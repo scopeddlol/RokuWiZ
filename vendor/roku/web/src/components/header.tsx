@@ -1,53 +1,43 @@
-import { LayoutDashboard, Settings2 } from "lucide-react";
-import { useStatus } from "@/lib/api";
+import { Settings2 } from "lucide-react";
+import { useStatus, type Status } from "@/lib/api";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { shortName } from "@/modules/apps";
 import { Button } from "./ui/button";
-import { Tooltip } from "./ui/tooltip";
+
+type Tone = "on" | "idle" | "bad";
+
+/** A string, so the header re-renders only when its own words change. */
+function describe(s: Status): `${Tone}|${string}` {
+  const name = s.device?.name || "Roku TV";
+  if (!s.configured) return "idle|No TV connected yet";
+  if (!s.reachable) return "bad|TV not responding";
+  if (s.device?.power !== "PowerOn") return `idle|${name} is off`;
+  return `on|${name}, ${s.app?.id ? shortName(s.app.name || "") : "home screen"}`;
+}
+
+const DOT: Record<Tone, string> = { on: "bg-success", idle: "bg-muted-foreground/60", bad: "bg-destructive" };
 
 export function Header() {
-  const { data, isError } = useStatus();
+  const { data, isError } = useStatus(describe);
   const open = useUI((s) => s.open);
-
-  const on = data?.reachable && data.device?.power === "PowerOn";
-  const tone = isError || (data?.configured && !data.reachable) ? "bg-destructive" : on ? "bg-success" : data?.reachable ? "bg-warning" : "bg-muted-foreground/50";
-  const title = data?.device?.name || (data?.configured === false ? "No TV yet" : "Roku Remote");
-  const subtitle = isError
-    ? "Server offline"
-    : !data
-      ? "Connecting…"
-      : !data.configured
-        ? "Open settings to connect"
-        : !data.reachable
-          ? `Unreachable · ${data.tv_ip}`
-          : !on
-            ? "Standby"
-            : data.app?.id
-              ? shortName(data.app.name || "")
-              : "Home screen";
+  const [tone, text] = isError ? ["bad" as Tone, "GoKu server not responding"] : data ? (data.split("|") as [Tone, string]) : ["idle" as Tone, "Connecting…"];
 
   return (
-    <header className="pt-safe sticky top-0 z-40 border-b border-transparent bg-background/70 backdrop-blur-xl [@supports(backdrop-filter:blur(0))]:bg-background/55">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
-        <img src="/icons/app.svg" alt="" className="size-9 rounded-[10px] shadow-[0_6px_20px_-6px_var(--ring)]" />
+    <header className="pt-safe">
+      {/* Keeps the phone's clock readable while the page scrolls under it. */}
+      <div aria-hidden className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-background/85" />
+      <div className="px-safe mx-auto flex h-20 max-w-6xl items-center gap-3">
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="truncate font-semibold tracking-tight">RokuWiZ <span className="font-normal text-muted-foreground">/ smart home</span></div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span className={cn("size-1.5 shrink-0 rounded-full", tone, on && "shadow-[0_0_8px] shadow-success")} />
-            <span className="truncate">{title} · {subtitle}</span>
+          <div className="text-lg font-semibold tracking-tight">GoKu</div>
+          <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status">
+            <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
+            <span className="truncate">{text}</span>
           </div>
         </div>
-        <Tooltip label="Customize layout">
-          <Button variant="ghost" size="icon" onClick={() => open("customize")} aria-label="Customize layout">
-            <LayoutDashboard className="size-[18px]" />
-          </Button>
-        </Tooltip>
-        <Tooltip label="Device settings">
-          <Button variant="ghost" size="icon" onClick={() => open("settings")} aria-label="Device settings">
-            <Settings2 className="size-[18px]" />
-          </Button>
-        </Tooltip>
+        <Button variant="ghost" size="icon" onClick={() => open("settings")} aria-label="Settings" title="Settings" className="-mr-3">
+          <Settings2 className="size-5" />
+        </Button>
       </div>
     </header>
   );

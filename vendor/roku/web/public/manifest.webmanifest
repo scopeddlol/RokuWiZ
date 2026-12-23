@@ -1,12 +1,28 @@
 {
-  "name": "RokuWiZ Smart Home",
-  "short_name": "RokuWiZ",
+  "id": "/",
+  "name": "GoKu",
+  "short_name": "GoKu",
+  "description": "Your Govee lights and Roku TV in one remote.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#09090b",
-  "theme_color": "#09090b",
+  "background_color": "#070d0f",
+  "theme_color": "#070d0f",
+  "categories": ["lifestyle", "utilities"],
   "icons": [
-    { "src": "/icons/app.svg", "sizes": "any", "type": "image/svg+xml" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icons/app.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Remote", "url": "/?tab=remote", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Lights", "url": "/?tab=lights", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ],
+  "screenshots": [
+    { "src": "/screenshots/home.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Home" },
+    { "src": "/screenshots/remote.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "TV remote" },
+    { "src": "/screenshots/lights.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Light color" },
+    { "src": "/screenshots/desktop.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Everything at once on a computer" }
   ]
 }

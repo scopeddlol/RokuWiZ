@@ -8,7 +8,7 @@ data
 .env
 *.test.mjs
 README.md
-Start WiZ.command
+Start GoKu.command
 
 **/.git
 **/node_modules
