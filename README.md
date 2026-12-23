@@ -4,19 +4,21 @@ One local smart home panel for WiZ lighting and Roku. Docker Compose runs a Node
 
 ## Start with Docker Compose
 
+Turn on **LAN Control** for each light first: Govee Home app → the light → settings → LAN Control. The switch can take a few minutes to appear on a new light, and not every model has it.
+
 ```sh
-docker compose up -d --build
+docker compose up -d --build --remove-orphans
 ```
 
-Open [http://localhost:3000](http://localhost:3000). On a phone, **Home** shows lighting and Roku apps/inputs/automations; **Remote** shows the remote buttons. Desktop shows both columns. Customize layout lets you show, hide, reorder and move modules between columns.
+Open [http://localhost:3000](http://localhost:3000). On a Mac you can double-click `Start GoKu.command` instead.
 
-Open **Device settings** (the sliders icon in the header):
+On Linux, use host networking so that lights and TVs are found automatically (Compose 2.24.4 or newer):
 
-- **Your WiZ light:** enter its private IPv4 address and save. Defaults to `192.168.1.203`. The light card also has a settings shortcut.
-- **Your TV:** enter the Roku IP or hostname, or scan a specific subnet such as `192.168.1`.
-- **Appearance:** choose system, light or dark mode.
+```sh
+docker compose -f compose.yaml -f compose.host.yaml up -d --build --remove-orphans
+```
 
-Saving a light address works while the bulb is offline and never changes power or color. Saved device addresses override initial environment variables.
+GoKu looks for lights when it first starts. You can scan again, or add a light by its IP address, in the settings. Reserving a fixed address for each light in your router is the most reliable setup, although GoKu also searches for a light that has moved to a new address.
 
 Optional configuration:
 
@@ -24,70 +26,91 @@ Optional configuration:
 cp .env.example .env
 ```
 
-Edit `.env` before starting. `APP_PORT` changes the browser port. `WIZ_IP` and `TV_IP` seed device addresses until saved in the panel. Run Compose from this directory to keep using the same volumes. The `wiz-light` service and `wiz-settings` volume names are retained from the original app, so existing WiZ settings carry forward when using the same Compose project name.
+`APP_PORT` changes the browser port. `TV_IP` and `GOVEE_IPS` (comma-separated) fill in devices on the first start; anything saved in the app takes precedence.
+
+### Upgrading from RokuWiZ
+
+Run the start command above from the same folder. `--remove-orphans` removes the old `wiz-light` container, which would otherwise keep port 3000. Your saved TV and automations stay in the `roku-data` volume. The old `wiz-settings` volume only holds the WiZ bulb's address and is no longer used.
+
+Compose names volumes after the folder. If you rename the folder, add `COMPOSE_PROJECT_NAME=rokuwiz` to `.env` (or whatever the old folder was called, in lowercase) to keep using the same volumes.
+
+### Data
+
+`goku-data` stores the lights. `roku-data` stores the Roku address and automations. Both survive rebuilds and `docker compose down`; `docker compose down -v` deletes them. Layout, hidden modules and theme are saved per browser.
+
+## What it controls
+
+**Govee:** power, brightness (1–100%), any color and white temperature (2000–9000 K), for one light or all of them. Commands go straight to each light over your network, with no account, API key or cloud. The light is read back after each change, and a change that got lost is sent again. Govee's local protocol has no scenes, music modes or per-segment colors, so those stay in the Govee Home app.
+
+**Roku:** power, volume, navigation, playback, text entry, installed apps with search and icons, inputs, live TV, now playing, keyboard shortcuts, discovery, and automations with several steps.
+
+## Lights API
+
+Every route takes and returns JSON. Errors look like `{ "error": "What went wrong" }`.
+
+| Route | Body | Returns |
+| --- | --- | --- |
+| `GET /api/lights` | | `{ lights, scanning }` |
+| `POST /api/lights/:id` | any of `on`, `brightness`, `color: { r, g, b }`, `temp` | the light |
+| `POST /api/lights/all` | same | `{ lights }` |
+| `POST /api/lights/scan` | optional `subnet`, such as `"192.168.1"` | `{ lights }` |
+| `POST /api/lights/add` | `ip` | the light |
+| `POST /api/lights/:id/rename` | `name` | the light |
+| `POST /api/lights/:id/forget` | | `{ ok: true }` |
+
+A light has `id`, `name`, `model`, `ip`, `online`, `on`, `brightness`, `color` (null in white mode) and `temp` (null in color mode). For example, from Shortcuts, cron or Home Assistant:
 
 ```sh
-docker compose logs -f
-docker compose down
+curl -X POST http://localhost:3000/api/lights/all -d '{"on":true,"temp":2700,"brightness":40}'
 ```
 
-`wiz-settings` stores the light address. `roku-data` stores the Roku address and automations. Volumes survive rebuilds and `docker compose down`; `docker compose down -v` deletes them. Layout, hidden modules and theme are saved per browser.
+## Network access
 
-## Controls preserved
+By default only this computer can open GoKu. To use it from your phone, set this in `.env` and run the start command again:
 
-**WiZ:** power, brightness (10–100%), white temperature (2200–6500 K), full RGB color, five color swatches, Unwind/Everyday/Focus presets, live state, retry, and editable persistent IP. The panel also exposes all 32 scene IDs supported by the original backend; availability varies by bulb. Move a slider or pick a custom color, then press its Apply button. Successful changes are read back from the bulb; failures show an error. State refreshes every eight seconds while not editing. Brightness preserves the current power state; white/color/preset/scene actions turn the light on, matching the original app.
+```dotenv
+BIND_ADDRESS=0.0.0.0
+```
 
-**Roku:** the imported remote and its backend retain power, volume/mute, directional navigation, Home/Back/Options, playback/replay, text entry, installed apps and app search/icons, HDMI/AV/antenna inputs, live TV/tuner, now-playing state, keyboard shortcuts, SSDP/subnet discovery, editable IP/hostname, and editable multi-step automations (keypress, launch, delay, text). Layout customization and light/dark/system themes remain available. Hidden modules such as tuner and the shortcut reference can be enabled in Customize. Keyboard shortcuts pause when a field, button, link or settings panel has focus.
+Then open `http://192.168.1.10:3000`, with your computer's own address. To open it by name instead, list the name: `ALLOWED_HOSTS=goku.home`. GoKu has no login, so keep it on your trusted network.
 
-The original standalone WiZ page remains under `public/`, and its API contracts `/api/light` and `/api/settings` are retained. The combined Docker image serves the new panel. The original tests remain in the source; no tests or local builds were run during implementation.
+Installing GoKu as an app on a phone needs HTTPS. Put a reverse proxy with a certificate in front of it and add its name to `ALLOWED_HOSTS`.
 
-## Prebuilt GHCR images
+| Traffic | Port |
+| --- | --- |
+| GoKu to lights, scanning | UDP 4001 |
+| Lights to GoKu, replies | UDP 4002 |
+| GoKu to lights, commands | UDP 4003 |
+| GoKu to Roku | TCP 8060 |
 
-The private repository's [Publish Docker images workflow](https://github.com/scopeddlol/RokuWiZ/actions/workflows/docker.yml) builds and publishes:
+**Lights not found or not answering?**
 
-- `ghcr.io/scopeddlol/rokuwiz:latest` — combined web panel, gateway and WiZ controller.
-- `ghcr.io/scopeddlol/rokuwiz-roku:latest` — Roku backend.
+- Check that LAN Control is on and that the light is on the same network. Guest networks, client isolation and VPNs block this traffic.
+- Allow incoming UDP 4002 in your computer's firewall. On macOS and Windows, also allow Docker Desktop to use the local network.
+- Port 4002 is fixed by Govee, so only one program per computer can use it. Stop other local Govee integrations, such as Homebridge or Home Assistant.
+- Without host networking, multicast can't leave Docker. GoKu then asks every address on the networks it knows from your TV, your lights or the address in your browser. If it guesses wrong, scan a subnet such as `192.168.1` or add the light's address.
 
-Both images target `linux/amd64` and `linux/arm64`. Pushes to `main`, version tags such as `v1.0.0`, and manual workflow dispatch publish images. Main publishes `latest` and a commit tag; version tags also publish semantic version tags. The workflow uses `GITHUB_TOKEN` with `packages: write`; no extra publishing secret or test job is configured. The panel image's build compiles the frontend with TypeScript/Vite as part of producing the image.
+## Prebuilt images
 
-After publication, authenticate to GHCR with an account/token that can read the private packages (`read:packages` for a classic PAT), then use the same Compose file:
+The [Publish Docker images workflow](https://github.com/scopeddlol/RokuWiZ/actions/workflows/docker.yml) publishes `ghcr.io/scopeddlol/rokuwiz` (web app and light control) and `ghcr.io/scopeddlol/rokuwiz-roku` (Roku service) for `linux/amd64` and `linux/arm64`. Pushes to `main` publish `latest`; version tags such as `v1.0.0` also publish version tags.
 
 ```sh
 docker login ghcr.io
 docker compose pull
-docker compose up -d --no-build
+docker compose up -d --no-build --remove-orphans
 ```
 
-Set `IMAGE_TAG` in `.env` to deploy a particular published version. Keep the images private in GHCR package settings. The source label associates both packages with this repository.
-
-## Network access
-
-The default deployment publishes only `127.0.0.1:3000`. For access from another device on your trusted LAN, set both:
-
-```dotenv
-BIND_ADDRESS=0.0.0.0
-ALLOWED_HOSTS=192.168.1.10,smart-home.local
-```
-
-Replace the example with the Docker host's actual address/name, without ports. Then open `http://192.168.1.10:3000`. Localhost remains allowed. This panel has no login; keep it on your trusted network.
-
-The containers must reach the bulb over UDP 38899 and Roku over HTTP 8060. No incoming UDP port mappings are needed. Wi-Fi client isolation, VPNs or firewalls can block access. On macOS/Windows, allow Docker Desktop local-network access when prompted.
-
-The default bridge network supports manually entered addresses and explicit Roku subnet scans. SSDP multicast usually requires host networking. On Linux, Compose 2.24.4+ can use the optional override:
-
-```sh
-docker compose -f compose.yaml -f compose.host.yaml up -d --build
-```
-
-This uses host networking for both services, keeps the Roku HTTP backend bound to loopback, and uses `ROKU_PORT` (default 8000) internally. The standard Compose file is the recommended macOS/Windows setup. Docker health checks monitor the services after you start them; they do not command either device.
+Set `IMAGE_TAG` in `.env` to use a particular version. For private packages, log in with a token that has `read:packages`.
 
 ## Source layout
 
-- `server.mjs`: original WiZ UDP controller/settings persistence plus same-origin Roku API gateway and static asset serving.
-- `vendor/roku/web`: combined UI, extending the imported Roku React components.
-- `vendor/roku/backend`: imported Roku ECP, discovery, config and automation implementation; adds an optional HTTP bind address for host networking.
-- `Dockerfile`, `Dockerfile.roku`, `compose.yaml`: primary deployment.
-- `.github/workflows/docker.yml`: GHCR publishing.
-- [UPSTREAM.md](UPSTREAM.md): source revision and attribution; upstream documentation remains in `vendor/roku/README.md`.
+- `govee.mjs`: the Govee LAN protocol.
+- `lights.mjs`: saved lights and their state.
+- `server.mjs`: web server, lights API and gateway to the Roku service.
+- `vendor/roku/web`: the interface.
+- `vendor/roku/backend`: Roku control, discovery and automations.
+- [UPSTREAM.md](UPSTREAM.md): where the Roku code came from.
 
-For local UI development, install packages in `vendor/roku/web` and run its Vite dev server. It proxies `/api` to the Node gateway on port 3000. Run Node with `ALLOWED_HOSTS=localhost,127.0.0.1`, and run the Python backend in a Linux environment (its discovery code imports Linux `fcntl`), or point `ROKU_URL` at a reachable backend. Compose is the primary supported workflow. `LEGACY_WIZ_UI=1 npm start` explicitly serves the original standalone WiZ page.
+Run the server tests with `npm test`. They use simulated Govee lights on loopback addresses, so they need Linux and a free UDP port 4002.
+
+For interface development, run the Vite dev server in `vendor/roku/web`. It forwards `/api` to `npm start` on port 3000.
