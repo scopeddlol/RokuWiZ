@@ -1,6 +1,12 @@
-# RokuWiZ
+# GoKu
 
-One local smart home panel for WiZ lighting and Roku. Docker Compose runs a Node gateway/WiZ controller and the original Python Roku backend. Both are accessed at one address, with a shared React, Radix and Tailwind interface guided by [BladeUI](https://github.com/scopeddlol/BladeUI).
+One remote for your Govee lights and Roku TV, on your phone or computer. It runs at home with Docker Compose and talks to both directly over your own network. The name is Govee + Roku.
+
+- **The room lights the app.** Every color on screen follows the lights that are on.
+- **Made for the phone.** Install it to the home screen, control the TV from one screen, and hold a key to repeat it.
+- **Opens at once.** An installed copy starts from the device, even before it reaches the server.
+
+Phones and computers install apps only from an `https://` address (or `localhost`). On an iPhone, **Share → Add to Home Screen** also works over plain `http://`, but without the offline start.
 
 ## Start with Docker Compose
 

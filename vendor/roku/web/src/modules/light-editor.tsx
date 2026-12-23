@@ -42,7 +42,8 @@ export function LightEditor() {
   const mode = wanted ?? (light.color ? "color" : "white");
   const rgb = lightRgb(light);
   // Picking a colour also lights the lamp: that is what the tap was for.
-  const set = (change: LightChange) => changeLight(qc, target, { on: true, ...change });
+  const dark = all ? online.some((l) => !l.on) : !light.on;
+  const set = (change: LightChange) => changeLight(qc, target, dark ? { on: true, ...change } : change);
 
   return (
     <div className="lamp space-y-5" style={lampVars(light)}>

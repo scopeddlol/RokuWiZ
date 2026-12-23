@@ -94,7 +94,7 @@ function LightTile({ light }: { light: Light }) {
             e.currentTarget.setPointerCapture(e.pointerId);
           }
           const brightness = Math.round(Math.min(100, Math.max(1, d.from + ((e.clientX - d.x) / d.width) * 100)));
-          if (brightness !== light.brightness || !light.on) changeLight(qc, light.id, { on: true, brightness });
+          if (brightness !== light.brightness || !light.on) changeLight(qc, light.id, light.on ? { brightness } : { on: true, brightness });
         }}
         onPointerCancel={() => { drag.current = null; }}
         onClick={() => {
@@ -127,7 +127,7 @@ function TileText({ lit, level, title, detail }: { lit: boolean; level: number; 
   const text = (
     <>
       <span className="block truncate font-semibold">{title}</span>
-      <span className="block text-[13px] tabular-nums opacity-80">{detail}</span>
+      <span className="block truncate text-[13px] tabular-nums opacity-80">{detail}</span>
     </>
   );
   return (
