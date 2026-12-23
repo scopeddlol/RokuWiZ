@@ -31,7 +31,7 @@ export function AppIcon({
           alt=""
           draggable={false}
           onError={() => setBrandFailed(true)}
-          className={cn("size-1/2 object-contain drop-shadow-sm", logoClassName)}
+          className={cn("size-1/2 object-contain ", logoClassName)}
         />
       </div>
     );

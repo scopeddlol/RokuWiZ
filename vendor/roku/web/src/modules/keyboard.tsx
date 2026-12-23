@@ -1,15 +1,15 @@
-import { Delete, Keyboard as KeyboardIcon, Search, SendHorizontal } from "lucide-react";
+import { Delete, Search, SendHorizontal } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { ModuleCard } from "@/components/module-card";
+import { RemoteKey } from "@/components/remote-key";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useCommand, api } from "@/lib/api";
+import { api } from "@/lib/api";
+import { toast } from "@/lib/toast";
 
 export function Keyboard() {
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
-  const cmd = useCommand();
 
   async function send(e: React.FormEvent) {
     e.preventDefault();
@@ -26,24 +26,29 @@ export function Keyboard() {
   }
 
   return (
-    <ModuleCard title="Keyboard" icon={KeyboardIcon}>
-      <form onSubmit={send} className="flex gap-2">
-        <Input
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="Type into a search box…"
-          maxLength={200}
-          autoComplete="off"
-          enterKeyHint="send"
-        />
-        <Button type="submit" size="icon" className="size-11 shrink-0" disabled={!text || sending} aria-label="Send text">
-          <SendHorizontal />
-        </Button>
+    <ModuleCard>
+      <form onSubmit={send} className="flex gap-2.5">
+        <div className="relative min-w-0 flex-1">
+          <Input
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            aria-label="Type on the TV"
+            placeholder="Type on TV"
+            maxLength={200}
+            autoComplete="off"
+            autoCapitalize="none"
+            enterKeyHint="send"
+            className="h-14 rounded-[18px] pr-14"
+          />
+          {text && (
+            <Button type="submit" size="icon" className="absolute right-1.5 top-1.5" disabled={sending} aria-label="Send text">
+              <SendHorizontal />
+            </Button>
+          )}
+        </div>
+        <RemoteKey ecpKey="Search" label="Search on the TV" className="w-14 shrink-0"><Search /></RemoteKey>
+        <RemoteKey ecpKey="Backspace" label="Delete a letter on the TV" className="w-14 shrink-0"><Delete /></RemoteKey>
       </form>
-      <div className="mt-2.5 grid grid-cols-2 gap-2">
-        <Button variant="secondary" onClick={() => cmd.key("Search")}><Search />Search</Button>
-        <Button variant="secondary" onClick={() => cmd.key("Backspace")}><Delete />Delete</Button>
-      </div>
     </ModuleCard>
   );
 }

@@ -1,42 +1,31 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Loader2, Monitor, Moon, Radar, Sun, Tv } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { toast } from "sonner";
 import { api } from "@/lib/api";
 import { usePrefs, type Theme } from "@/lib/store";
-import { useUI } from "@/lib/ui";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { InstallApp } from "./install-app";
 import { LightSettings } from "./light-settings";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Segmented } from "./ui/segmented";
 import { Sheet } from "./ui/sheet";
 
-export function SettingsSheet() {
-  const { panel, open } = useUI();
-  const isOpen = panel === "settings";
+export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   return (
-    <Sheet
-      open={isOpen}
-      onOpenChange={(o) => open(o ? "settings" : null)}
-      title="Settings"
-      description="Connect your light and Roku, and make this panel yours."
-    >
-      <div className="space-y-8">
-        {isOpen && <LightSettings />}
-        {isOpen && <TvSection />}
+    <Sheet open={open} onOpenChange={onOpenChange} title="Settings">
+      <div className="space-y-9">
+        <Section title="Lights"><LightSettings /></Section>
+        <TvSection />
         <Section title="Appearance">
           <ThemePicker />
         </Section>
+        <Section title="Install on this device"><InstallApp /></Section>
         <Section title="About">
           <div className="space-y-2 text-sm text-muted-foreground">
             <p>
-              Controls WiZ lights over local UDP and your TV over Roku's{" "}
-              <a className="text-foreground underline-offset-4 hover:underline" href="https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md" target="_blank" rel="noreferrer">
-                External Control Protocol
-              </a>{" "}
-              on your local network. Nothing leaves your LAN.
+              GoKu talks to your Govee lights and Roku TV directly over your own network. It needs no account and sends nothing to the internet.
             </p>
             <p>
               App logos from{" "}
@@ -56,7 +45,7 @@ export function SettingsSheet() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{title}</h3>
+      <h3 className="mb-3 text-[17px] font-semibold tracking-tight">{title}</h3>
       {children}
     </section>
   );
@@ -66,13 +55,13 @@ function ThemePicker() {
   const { theme, setTheme } = usePrefs();
   return (
     <Segmented<Theme>
-      id="theme"
+      label="Theme"
       value={theme}
       onChange={setTheme}
       options={[
-        { value: "system", label: "Auto", icon: <Monitor className="size-3.5" /> },
-        { value: "light", label: "Light", icon: <Sun className="size-3.5" /> },
-        { value: "dark", label: "Dark", icon: <Moon className="size-3.5" /> },
+        { value: "system", label: "Auto", icon: <Monitor className="size-4" /> },
+        { value: "light", label: "Light", icon: <Sun className="size-4" /> },
+        { value: "dark", label: "Dark", icon: <Moon className="size-4" /> },
       ]}
     />
   );
@@ -108,7 +97,7 @@ function TvSection() {
   });
 
   return (
-    <Section title="Your TV">
+    <Section title="TV">
       <form
         className="flex gap-2"
         onSubmit={(e) => {
@@ -122,75 +111,45 @@ function TvSection() {
         </Button>
       </form>
 
-      <div className="mt-4 rounded-2xl border bg-background/40 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <div className="text-sm font-medium">Find Rokus on your network</div>
-            <div className="text-xs text-muted-foreground">SSDP broadcast, then a subnet scan</div>
-          </div>
-          <Button variant="secondary" onClick={() => scan.mutate()} disabled={scan.isPending}>
-            {scan.isPending ? <Loader2 className="animate-spin" /> : <Radar />}
-            {scan.isPending ? "Scanning" : "Scan"}
-          </Button>
-        </div>
-
-        <details className="group mt-3 text-xs text-muted-foreground">
-          <summary className="cursor-pointer select-none hover:text-foreground">Scan a specific subnet</summary>
-          <Input
-            aria-label="Roku discovery subnet"
-            value={subnet}
-            onChange={(e) => setSubnet(e.target.value)}
-            placeholder="192.168.1"
-            className="mt-2 h-9 text-sm"
-          />
-          <p className="mt-1.5">
-            Use this when running Docker without host networking. Enter the first three parts of your LAN addresses.
-          </p>
-        </details>
-
-        <AnimatePresence initial={false}>
-          {scan.data && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} className="overflow-hidden">
-              <ul className="mt-4 space-y-2">
-                {scan.data.devices.map((d) => {
-                  const active = d.ip === current;
-                  return (
-                    <li key={d.ip}>
-                      <button
-                        type="button"
-                        onClick={() => save.mutate(d.ip)}
-                        className={cn(
-                          "flex w-full items-center gap-3 rounded-xl bg-key p-3 text-left ring-1 ring-transparent transition-colors hover:bg-key-hover",
-                          active && "ring-primary/60",
-                        )}
-                      >
-                        <div className="flex size-9 items-center justify-center rounded-lg bg-background/60 text-primary">
-                          <Tv className="size-4" />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">{d.name || "Roku"}</div>
-                          <div className="truncate font-mono text-xs text-muted-foreground">
-                            {d.ip}{d.model ? ` · ${d.model}` : ""}
-                          </div>
-                        </div>
-                        {active ? <Check className="size-4 text-primary" /> : <span className="text-xs font-medium text-primary">Use</span>}
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {scan.data.devices.length === 0 && (
-                <p className="mt-4 text-sm text-muted-foreground">
-                  No Rokus found from {scan.data.interfaces.join(", ") || "this host"}. Check that{" "}
-                  <span className="text-foreground">Settings → System → Advanced → Control by mobile apps</span> is on,
-                  or try a specific subnet.
-                </p>
-              )}
-            </motion.div>
+      <Button className="mt-3 w-full" variant={current ? "secondary" : "default"} onClick={() => scan.mutate()} disabled={scan.isPending}>
+        {scan.isPending ? <Loader2 className="animate-spin" /> : <Radar />}
+        {scan.isPending ? "Looking for TVs…" : "Find my TV"}
+      </Button>
+      {scan.isError && <p role="alert" className="mt-3 text-sm text-destructive">{scan.error.message}</p>}
+      {scan.data && (
+        <div className="rise mt-3">
+          <ul className="space-y-2">
+            {scan.data.devices.map((d) => (
+              <li key={d.ip}>
+                <button
+                  type="button"
+                  onClick={() => save.mutate(d.ip)}
+                  className={cn("key flex w-full items-center gap-3 rounded-[20px] px-4 py-3 text-left", d.ip === current && "ring-2 ring-accent")}
+                >
+                  <Tv className="size-5 shrink-0 text-accent" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{d.name || "Roku"}</span>
+                    <span className="block truncate text-[13px] text-muted-foreground">{[d.model, d.ip].filter(Boolean).join(" · ")}</span>
+                  </span>
+                  {d.ip === current ? <Check className="size-5 text-accent" /> : <span className="text-sm font-semibold text-accent">Use</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {scan.data.devices.length === 0 && (
+            <p className="text-sm">
+              No Roku answered. On the TV, open Settings, System, Advanced system settings, then turn on Control by mobile apps.
+            </p>
           )}
-        </AnimatePresence>
-        {scan.isError && <p className="mt-3 text-sm text-destructive">{scan.error.message}</p>}
-      </div>
+        </div>
+      )}
+      <details className="mt-1 text-sm text-muted-foreground">
+        <summary className="cursor-pointer py-2 font-semibold hover:text-foreground">TV not showing up?</summary>
+        <label className="block space-y-1.5 pt-1">
+          <span>Search one part of your network (needed with Docker on Mac or Windows)</span>
+          <Input value={subnet} onChange={(e) => setSubnet(e.target.value)} placeholder="192.168.1" inputMode="decimal" autoComplete="off" />
+        </label>
+      </details>
     </Section>
   );
 }

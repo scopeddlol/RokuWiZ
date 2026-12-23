@@ -28,6 +28,18 @@ export const defaults: { layout: Layout; hidden: string[] } = {
   hidden: [],
 };
 
+/** Carry layout and theme over from before the app was called GoKu. */
+function adoptOldPrefs() {
+  try {
+    const old = localStorage.getItem("roku-remote:prefs");
+    if (!old || localStorage.getItem("goku:prefs")) return;
+    localStorage.setItem("goku:prefs", old.replaceAll('"wiz-light"', '"lights"'));
+  } catch {
+    /* storage blocked: start with the defaults */
+  }
+}
+adoptOldPrefs();
+
 export const usePrefs = create<Prefs>()(
   persist(
     (set) => ({
@@ -54,7 +66,7 @@ export const usePrefs = create<Prefs>()(
       resetLayout: () =>
         set({ layout: structuredClone(defaults.layout), hidden: [...defaults.hidden] }),
     }),
-    { name: "roku-remote:prefs", version: 1 },
+    { name: "goku:prefs", version: 1 },
   ),
 );
 

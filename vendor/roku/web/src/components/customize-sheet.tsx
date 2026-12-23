@@ -9,28 +9,25 @@ import { CSS } from "@dnd-kit/utilities";
 import { ArrowDownUp, GripVertical, RotateCcw } from "lucide-react";
 import { MODULE_BY_ID } from "@/modules/registry";
 import { usePrefs, type Zone } from "@/lib/store";
-import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Sheet } from "./ui/sheet";
 import { Switch } from "./ui/switch";
-import { Tooltip } from "./ui/tooltip";
 
 const ZONES: { zone: Zone; title: string; hint: string }[] = [
-  { zone: "remote", title: "Remote", hint: "Left column on desktop · Remote tab on phones" },
-  { zone: "dashboard", title: "Dashboard", hint: "Right column on desktop · Launch tab on phones" },
+  { zone: "remote", title: "Remote", hint: "Left column on a computer, Remote tab on a phone" },
+  { zone: "dashboard", title: "Home", hint: "Right column on a computer, Home tab on a phone" },
 ];
 
-export function CustomizeSheet() {
-  const { panel, open } = useUI();
+export function CustomizeSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const resetLayout = usePrefs((s) => s.resetLayout);
 
   return (
     <Sheet
-      open={panel === "customize"}
-      onOpenChange={(o) => open(o ? "customize" : null)}
+      open={open}
+      onOpenChange={onOpenChange}
       title="Customize"
-      description="Show, hide and reorder modules. Saved on this device."
+      description="Show, hide and reorder what you use. Saved on this device."
       footer={
         <Button variant="ghost" className="w-full" onClick={resetLayout}>
           <RotateCcw />
@@ -66,8 +63,8 @@ function ZoneList({ zone, title, hint }: { zone: Zone; title: string; hint: stri
   return (
     <div>
       <div className="mb-2 px-1">
-        <div className="text-sm font-semibold">{title}</div>
-        <div className="text-xs text-muted-foreground">{hint}</div>
+        <div className="text-[17px] font-semibold tracking-tight">{title}</div>
+        <div className="text-[13px] text-muted-foreground">{hint}</div>
       </div>
       <DndContext
         sensors={sensors}
@@ -81,8 +78,8 @@ function ZoneList({ zone, title, hint }: { zone: Zone; title: string; hint: stri
               <Row key={id} id={id} zone={zone} />
             ))}
             {ids.length === 0 && (
-              <li className="rounded-2xl border border-dashed p-4 text-center text-xs text-muted-foreground">
-                No modules here
+              <li className="rounded-2xl border border-dashed p-4 text-center text-[13px] text-muted-foreground">
+                Nothing here
               </li>
             )}
           </ul>
@@ -108,9 +105,9 @@ function Row({ id, zone }: { id: string; zone: Zone }) {
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-2 rounded-2xl border bg-background/50 p-2 pr-3 transition-shadow",
-        isDragging && "relative z-10 shadow-2xl ring-2 ring-primary/50",
-        !visible && "opacity-60",
+        "flex items-center gap-2 rounded-[20px] bg-key p-1.5 pr-3 transition-shadow",
+        isDragging && "relative z-10 shadow-2xl ring-2 ring-accent",
+        !visible && "text-muted-foreground",
       )}
     >
       <button
@@ -118,23 +115,25 @@ function Row({ id, zone }: { id: string; zone: Zone }) {
         {...attributes}
         {...listeners}
         aria-label={`Reorder ${mod.title}`}
-        className="flex h-10 w-7 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground hover:bg-key active:cursor-grabbing"
+        className="flex h-11 w-9 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg text-muted-foreground active:cursor-grabbing"
       >
         <GripVertical className="size-4" />
       </button>
-      <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-key text-primary">
-        <Icon className="size-4" />
-      </div>
+      <Icon className="size-5 shrink-0 text-accent" />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">{mod.title}</div>
-        <div className="truncate text-xs text-muted-foreground">{mod.description}</div>
+        <div className="truncate text-sm font-semibold">{mod.title}</div>
+        <div className="truncate text-[13px] text-muted-foreground">{mod.description}</div>
       </div>
-      <Tooltip label={`Move to ${other === "remote" ? "Remote" : "Dashboard"}`}>
-        <Button variant="ghost" size="icon-sm" onClick={() => move(id, other)} aria-label={`Move ${mod.title} to ${other}`}>
-          <ArrowDownUp />
-        </Button>
-      </Tooltip>
-      <Switch checked={visible} onCheckedChange={() => toggle(id)} aria-label={`Show ${mod.title}`} />
+      <Button
+        variant="ghost"
+        size="icon"
+        onClick={() => move(id, other)}
+        title={`Move to ${other === "remote" ? "Remote" : "Home"}`}
+        aria-label={`Move ${mod.title} to ${other === "remote" ? "Remote" : "Home"}`}
+      >
+        <ArrowDownUp />
+      </Button>
+      <Switch checked={visible} onChange={() => toggle(id)} label={`Show ${mod.title}`} />
     </li>
   );
 }

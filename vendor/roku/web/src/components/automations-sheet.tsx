@@ -6,10 +6,9 @@ import {
   ArrowLeft, Clock, Copy, GripVertical, Keyboard, LayoutGrid, Loader2, Pencil, Plus, Trash2, Type,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
-import { useApps, useMacros, useSaveMacros, useStatus, type Macro, type Step, type StepType } from "@/lib/api";
+import { useApps, useConfigured, useMacros, useSaveMacros, type Macro, type Step, type StepType } from "@/lib/api";
 import { PICKER_BRANDS } from "@/lib/brands";
-import { useUI } from "@/lib/ui";
+import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { describeSteps } from "@/modules/automations";
 import { MACRO_ICONS, MacroIcon } from "./macro-icon";
@@ -54,8 +53,7 @@ function copyText(text: string) {
   return Promise.resolve();
 }
 
-export function AutomationsSheet() {
-  const { panel, open } = useUI();
+export function AutomationsSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { data: macros = [] } = useMacros();
   const save = useSaveMacros();
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -96,9 +94,9 @@ export function AutomationsSheet() {
 
   return (
     <Sheet
-      open={panel === "automations"}
+      open={open}
       onOpenChange={(o) => {
-        open(o ? "automations" : null);
+        onOpenChange(o);
         if (!o) setDraft(null);
       }}
       wide
@@ -106,7 +104,7 @@ export function AutomationsSheet() {
       description={
         draft
           ? "Steps run top to bottom. Drag to reorder."
-          : "One-tap scenes. Each one is also a webhook for Shortcuts, Home Assistant or cron."
+          : "Each one runs with a tap, or from Shortcuts and Home Assistant through its web link."
       }
       footer={
         draft ? (
@@ -137,17 +135,15 @@ export function AutomationsSheet() {
       ) : (
         <ul className="space-y-2">
           {macros.map((m, i) => (
-            <li key={m.name} className="flex items-center gap-3 rounded-2xl border bg-background/40 p-3">
-              <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-fuchsia-500/15 text-primary">
-                <MacroIcon icon={m.icon} />
-              </div>
+            <li key={m.name} className="flex items-center rounded-[20px] bg-key py-2 pl-4 pr-1.5">
+              <MacroIcon icon={m.icon} className="mr-3 size-6 shrink-0 text-accent" />
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{m.name}</div>
-                <div className="truncate text-xs text-muted-foreground">{describeSteps(m)}</div>
+                <div className="truncate font-semibold">{m.name}</div>
+                <div className="truncate text-[13px] text-muted-foreground">{describeSteps(m)}</div>
               </div>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={`Copy webhook for ${m.name}`}
                 title="Copy webhook (curl)"
                 onClick={() =>
@@ -158,12 +154,12 @@ export function AutomationsSheet() {
               >
                 <Copy />
               </Button>
-              <Button variant="ghost" size="icon-sm" aria-label={`Edit ${m.name}`} onClick={() => edit(i)}>
+              <Button variant="ghost" size="icon" aria-label={`Edit ${m.name}`} onClick={() => edit(i)}>
                 <Pencil />
               </Button>
               <Button
                 variant="ghost"
-                size="icon-sm"
+                size="icon"
                 aria-label={`Delete ${m.name}`}
                 className="hover:text-destructive"
                 onClick={() => persist(macros.filter((_, j) => j !== i), `Deleted "${m.name}"`)}
@@ -173,7 +169,7 @@ export function AutomationsSheet() {
             </li>
           ))}
           {macros.length === 0 && (
-            <li className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+            <li className="rounded-[20px] bg-key/50 p-8 text-center text-sm text-muted-foreground">
               No automations yet.
             </li>
           )}
@@ -198,23 +194,24 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => voi
   return (
     <div className="space-y-6">
       <label className="block">
-        <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Name</span>
-        <Input value={draft.name} onChange={(e) => update({ name: e.target.value })} placeholder="Movie night" maxLength={60} autoFocus />
+        <span className="mb-1.5 block text-sm font-semibold">Name</span>
+        <Input value={draft.name} onChange={(e) => update({ name: e.target.value })} placeholder="Movie night" maxLength={60} />
       </label>
 
       <div>
-        <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Icon</span>
-        <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10">
+        <span className="mb-1.5 block text-sm font-semibold">Icon</span>
+        <div className="grid grid-cols-7 gap-1.5 sm:grid-cols-10">
           {[...Object.keys(MACRO_ICONS), ...PICKER_BRANDS].map((icon) => (
             <button
               key={icon}
               type="button"
+              aria-pressed={draft.icon === icon}
               aria-label={icon}
               title={icon}
               onClick={() => update({ icon })}
               className={cn(
-                "flex aspect-square items-center justify-center rounded-xl bg-key text-muted-foreground transition-all hover:bg-key-hover hover:text-foreground",
-                draft.icon === icon && "bg-primary/15 text-primary ring-2 ring-primary",
+                "flex aspect-square items-center justify-center rounded-2xl bg-key text-muted-foreground hover:bg-key-hover hover:text-foreground",
+                draft.icon === icon && "text-accent ring-2 ring-accent",
               )}
             >
               <MacroIcon icon={icon} className="size-[18px]" />
@@ -224,7 +221,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => voi
       </div>
 
       <div>
-        <span className="mb-1.5 block text-xs font-medium text-muted-foreground">Steps</span>
+        <span className="mb-1.5 block text-sm font-semibold">Steps</span>
         <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis, restrictToParentElement]} onDragEnd={onDragEnd}>
           <SortableContext items={draft.steps.map((s) => s.uid)} strategy={verticalListSortingStrategy}>
             <ol className="space-y-2">
@@ -246,7 +243,7 @@ function Editor({ draft, setDraft }: { draft: Draft; setDraft: (d: Draft) => voi
             return (
               <Button
                 key={type}
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={draft.steps.length >= 50}
                 onClick={() => update({ steps: [...draft.steps, { type, value: initial, uid: uid() }] })}
@@ -273,8 +270,7 @@ function StepRow({
   onChange: (s: DraftStep) => void;
   onRemove: () => void;
 }) {
-  const { data: status } = useStatus();
-  const { data: apps = [] } = useApps(!!status?.configured);
+  const { data: apps = [] } = useApps(useConfigured());
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
     useSortable({ id: step.uid });
   const Icon = STEP_META[step.type].icon;
@@ -290,10 +286,11 @@ function StepRow({
 
   let editor: React.ReactNode;
   if (step.type === "keypress") {
-    editor = <Select value={String(step.value)} onValueChange={(v) => onChange({ ...step, value: v })} options={KEYS} />;
+    editor = <Select label="Key" value={String(step.value)} onValueChange={(v) => onChange({ ...step, value: v })} options={KEYS} />;
   } else if (step.type === "launch") {
     editor = (
       <Select
+        label="App or input"
         value={String(step.value)}
         onValueChange={(v) => onChange({ ...step, value: v })}
         options={launchOptions}
@@ -310,9 +307,9 @@ function StepRow({
           step={0.5}
           value={Number(step.value) / 1000}
           onChange={(e) => onChange({ ...step, value: Math.round(Number(e.target.value) * 1000) })}
-          className="h-10 pr-20"
+          className="pr-20"
         />
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
           seconds
         </span>
       </div>
@@ -324,7 +321,6 @@ function StepRow({
         onChange={(e) => onChange({ ...step, value: e.target.value })}
         placeholder="Text to type"
         maxLength={200}
-        className="h-10"
       />
     );
   }
@@ -334,8 +330,8 @@ function StepRow({
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
       className={cn(
-        "flex items-center gap-2 rounded-2xl border bg-background/50 p-2",
-        isDragging && "relative z-10 shadow-2xl ring-2 ring-primary/50",
+        "flex items-center gap-2 rounded-[20px] bg-key/60 p-1.5",
+        isDragging && "relative z-10 shadow-2xl ring-2 ring-accent",
       )}
     >
       <button
@@ -343,16 +339,16 @@ function StepRow({
         {...attributes}
         {...listeners}
         aria-label={`Reorder step ${index + 1}`}
-        className="flex h-10 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
+        className="flex h-11 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
       >
         <GripVertical className="size-4" />
       </button>
-      <div className="flex w-[4.5rem] shrink-0 items-center gap-1.5 text-xs font-medium text-muted-foreground">
-        <Icon className="size-3.5 text-primary" />
+      <div className="flex w-[4.25rem] shrink-0 items-center gap-1.5 text-[13px] font-semibold text-muted-foreground">
+        <Icon className="size-3.5 text-accent" />
         {STEP_META[step.type].label}
       </div>
       <div className="min-w-0 flex-1">{editor}</div>
-      <Button variant="ghost" size="icon-sm" onClick={onRemove} aria-label={`Remove step ${index + 1}`} className="hover:text-destructive">
+      <Button variant="ghost" size="icon" onClick={onRemove} aria-label={`Remove step ${index + 1}`} className="hover:text-destructive">
         <Trash2 />
       </Button>
     </li>

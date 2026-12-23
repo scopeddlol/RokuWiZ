@@ -4,11 +4,11 @@ import {
 } from "lucide-react";
 import type { ComponentType } from "react";
 import { defaults, type Zone } from "@/lib/store";
-import { WizLight } from "./wiz-light";
 import { Apps } from "./apps";
 import { Automations } from "./automations";
 import { Inputs } from "./inputs";
 import { Keyboard } from "./keyboard";
+import { Lights } from "./lights";
 import { Navigation } from "./navigation";
 import { NowPlaying } from "./now-playing";
 import { Playback } from "./playback";
@@ -32,16 +32,16 @@ export type ModuleDef = {
  * existing users get it appended to their saved layout.
  */
 export const MODULES: ModuleDef[] = [
-  { id: "wiz-light", title: "WiZ lighting", description: "Power, color, brightness, white temperature and scenes", icon: Lightbulb, zone: "dashboard", component: WizLight },
   { id: "power-volume", title: "Power & volume", description: "Power, mute, volume up/down", icon: Volume2, zone: "remote", component: PowerVolume },
-  { id: "navigation", title: "D-pad", description: "Arrows, OK, back, home, options", icon: Gamepad2, zone: "remote", component: Navigation },
+  { id: "navigation", title: "Direction pad", description: "Arrows, OK, back, home, options", icon: Gamepad2, zone: "remote", component: Navigation },
   { id: "playback", title: "Playback", description: "Play/pause, rewind, fast-forward, replay", icon: Play, zone: "remote", component: Playback },
   { id: "keyboard", title: "Keyboard", description: "Type into TV search and login boxes", icon: KeyboardIcon, zone: "remote", component: Keyboard },
   { id: "tuner", title: "Live TV", description: "Channel up/down and antenna input", icon: RadioTower, zone: "remote", hiddenByDefault: true, component: Tuner },
   { id: "now-playing", title: "Now playing", description: "Power state, current app, progress", icon: MonitorPlay, zone: "dashboard", component: NowPlaying },
+  { id: "lights", title: "Lights", description: "Your Govee lights: power, brightness and color", icon: Lightbulb, zone: "dashboard", component: Lights },
   { id: "automations", title: "Automations", description: "One-tap scenes you define", icon: Workflow, zone: "dashboard", component: Automations },
-  { id: "inputs", title: "Inputs", description: "Switch HDMI, AV and antenna", icon: HdmiPort, zone: "dashboard", component: Inputs },
   { id: "apps", title: "Apps", description: "Every installed channel, with search", icon: LayoutGrid, zone: "dashboard", component: Apps },
+  { id: "inputs", title: "Inputs", description: "Switch HDMI, AV and antenna", icon: HdmiPort, zone: "dashboard", component: Inputs },
   { id: "shortcuts", title: "Shortcuts", description: "Desktop keyboard shortcut cheat sheet", icon: Command, zone: "dashboard", hiddenByDefault: true, component: Shortcuts },
 ];
 

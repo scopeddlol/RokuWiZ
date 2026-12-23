@@ -1,42 +1,122 @@
-import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
-import { toast } from "sonner";
-import { useWizSettings, wizRequest } from "@/lib/wiz";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Lightbulb, Loader2, Radar, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { lampVars } from "@/lib/color";
+import { lightName, lightsApi, setLights, useLights, type Light } from "@/lib/lights";
+import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 
 export function LightSettings() {
-  const query = useWizSettings();
+  const { data } = useLights();
   const qc = useQueryClient();
+  const [subnet, setSubnet] = useState("");
   const [ip, setIp] = useState("");
-  const busy = useIsMutating({ mutationKey: ["wiz"] }) > 0;
-  useEffect(() => { if (query.data) setIp(query.data.ip); }, [query.data?.ip]);
-  const save = useMutation({
-    mutationKey: ["wiz"],
-    mutationFn: async () => {
-      await qc.cancelQueries({ queryKey: ["wiz-light"] });
-      return wizRequest<{ ip: string }>("/api/settings", { ip: ip.trim() });
+  const lights = data?.lights ?? [];
+
+  const scan = useMutation({
+    mutationFn: () => lightsApi.scan(subnet.trim() || undefined),
+    onSuccess: ({ lights: found }) => {
+      const added = found.length - lights.length;
+      setLights(qc, found);
+      if (added > 0) toast.success(added === 1 ? "Found a light" : `Found ${added} lights`);
     },
-    onSuccess: data => {
-      qc.setQueryData(["wiz-settings"], data);
-      qc.removeQueries({ queryKey: ["wiz-light"] });
-      toast.success("Light address saved", { description: "The panel will read the light at this address." });
-    },
-    onError: (e: Error) => toast.error("Could not save light address", { description: e.message }),
   });
+  const add = useMutation({
+    mutationFn: () => lightsApi.add(ip.trim()),
+    onSuccess: (light) => {
+      setLights(qc, [...lights.filter((l) => l.id !== light.id), light]);
+      setIp("");
+      toast.success("Light added", { description: light.online ? undefined : "It hasn't answered yet. GoKu keeps trying." });
+    },
+  });
+
   return (
-    <section className="space-y-3">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Your WiZ light</h3>
-      <form className="space-y-2" onSubmit={e => { e.preventDefault(); if (!busy) save.mutate(); }}>
-        <label className="text-sm" htmlFor="wiz-address">Light IP address</label>
-        <div className="flex flex-wrap gap-2">
-          <Input id="wiz-address" className="min-w-40 flex-1" value={ip} onChange={e => setIp(e.target.value)} placeholder="192.168.1.203" inputMode="decimal" autoComplete="off" required disabled={busy} />
-          <Button type="submit" disabled={busy || !ip.trim()}>{save.isPending ? "Saving…" : "Save address"}</Button>
+    <div className="space-y-3">
+      {lights.length > 0 && (
+        <ul className="space-y-2">
+          {lights.map((light) => <LightRow key={light.id} light={light} />)}
+        </ul>
+      )}
+      <Button className="w-full" onClick={() => scan.mutate()} disabled={scan.isPending}>
+        {scan.isPending ? <Loader2 className="animate-spin" /> : <Radar />}
+        {scan.isPending ? "Looking for lights…" : lights.length ? "Find more lights" : "Find my lights"}
+      </Button>
+      {scan.isError && <p role="alert" className="text-sm text-destructive">{scan.error.message}</p>}
+      {scan.data?.lights.length === 0 && (
+        <p className="text-sm">
+          No lights answered. In the Govee Home app, open the light's settings and turn on LAN Control. Then try again.
+        </p>
+      )}
+      <details className="text-sm text-muted-foreground">
+        <summary className="cursor-pointer py-2 font-semibold hover:text-foreground">Light not showing up?</summary>
+        <div className="space-y-4 pt-1">
+          <label className="block space-y-1.5">
+            <span>Search one part of your network (needed with Docker on Mac or Windows)</span>
+            <Input value={subnet} onChange={(e) => setSubnet(e.target.value)} placeholder="192.168.1" inputMode="decimal" autoComplete="off" />
+          </label>
+          <form className="space-y-1.5" onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
+            <label htmlFor="light-ip">Or add a light by its IP address</label>
+            <div className="flex gap-2">
+              <Input id="light-ip" value={ip} onChange={(e) => setIp(e.target.value)} placeholder="192.168.1.60" inputMode="decimal" autoComplete="off" />
+              <Button type="submit" variant="secondary" disabled={!ip.trim() || add.isPending}>Add</Button>
+            </div>
+            {add.isError && <p role="alert" className="text-destructive">{add.error.message}</p>}
+          </form>
         </div>
-        <p className="text-xs text-muted-foreground">Use a private IPv4 address. Saved even while offline; saving never changes the light’s power or color.</p>
-        <p className="text-sm" role="status">{save.error?.message || (save.isSuccess ? "Address saved." : query.error?.message || (query.isPending ? "Loading saved address…" : ""))}</p>
+      </details>
+    </div>
+  );
+}
+
+function LightRow({ light }: { light: Light }) {
+  const qc = useQueryClient();
+  const { data } = useLights();
+  const [name, setName] = useState(lightName(light));
+  const lights = data?.lights ?? [];
+  const failed = (e: Error) => toast.error("Couldn't save", { description: e.message });
+  const rename = useMutation({
+    mutationFn: () => lightsApi.rename(light.id, name.trim()),
+    onSuccess: (saved) => setLights(qc, lights.map((l) => (l.id === saved.id ? saved : l))),
+    onError: failed,
+  });
+  const forget = useMutation({
+    mutationFn: () => lightsApi.forget(light.id),
+    onSuccess: () => {
+      setLights(qc, lights.filter((l) => l.id !== light.id));
+      toast.success(`Removed ${lightName(light)}`);
+    },
+    onError: failed,
+  });
+  const lit = light.on && light.online;
+
+  return (
+    <li className="lamp flex items-center gap-3 rounded-[20px] bg-key py-2 pl-4 pr-1.5" style={lampVars(light)}>
+      <Lightbulb className={cn("size-5 shrink-0", lit ? "fill-(--lamp) text-(--lamp)" : "text-muted-foreground")} />
+      <form
+        className="min-w-0 flex-1"
+        onSubmit={(e) => { e.preventDefault(); (document.activeElement as HTMLElement | null)?.blur(); }}
+      >
+        <input
+          aria-label={`Name of ${lightName(light)}`}
+          value={name}
+          maxLength={60}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => {
+            if (!name.trim()) setName(lightName(light));
+            else if (name.trim() !== lightName(light)) rename.mutate();
+          }}
+          enterKeyHint="done"
+          className="w-full truncate rounded-lg bg-transparent text-base font-semibold"
+        />
+        <div className="truncate text-[13px] text-muted-foreground">
+          {[light.model, light.ip, !light.online && "not responding"].filter(Boolean).join(" · ")}
+        </div>
       </form>
-      {query.isError && <Button variant="outline" size="sm" onClick={() => query.refetch()}>Reload address</Button>}
-    </section>
+      <Button variant="ghost" size="icon" aria-label={`Remove ${lightName(light)}`} className="hover:text-destructive" disabled={forget.isPending} onClick={() => forget.mutate()}>
+        <Trash2 />
+      </Button>
+    </li>
   );
 }

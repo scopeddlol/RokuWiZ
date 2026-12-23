@@ -1,14 +1,14 @@
 import { ChevronDown, ChevronUp, RadioTower } from "lucide-react";
 import { ModuleCard } from "@/components/module-card";
-import { RemoteKey } from "@/components/remote-key";
+import { HoldKey, RemoteKey } from "@/components/remote-key";
 
 export function Tuner() {
   return (
-    <ModuleCard title="Live TV" icon={RadioTower}>
+    <ModuleCard title="Live TV">
       <div className="grid grid-cols-3 gap-2.5">
-        <RemoteKey ecpKey="ChannelDown" label="Channel down"><ChevronDown />Ch</RemoteKey>
+        <HoldKey ecpKey="ChannelDown" label="Channel down"><ChevronDown />Ch</HoldKey>
         <RemoteKey ecpKey="InputTuner" label="Antenna / Live TV"><RadioTower /></RemoteKey>
-        <RemoteKey ecpKey="ChannelUp" label="Channel up"><ChevronUp />Ch</RemoteKey>
+        <HoldKey ecpKey="ChannelUp" label="Channel up"><ChevronUp />Ch</HoldKey>
       </div>
     </ModuleCard>
   );

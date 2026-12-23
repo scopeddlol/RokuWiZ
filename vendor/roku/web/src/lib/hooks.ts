@@ -12,6 +12,13 @@ export function useMediaQuery(query: string) {
   );
 }
 
+/** The phone's status bar takes the page's own background, tint included. */
+export function syncThemeColor() {
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", getComputedStyle(document.documentElement).backgroundColor);
+}
+
 export const useIsDesktop = () => useMediaQuery("(min-width: 1024px)");
 
 /** Resolved theme ("system" follows the OS), kept in sync with <html class="dark">. */
@@ -21,9 +28,7 @@ export function useResolvedTheme() {
   const dark = theme === "dark" || (theme === "system" && systemDark);
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    document
-      .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", dark ? "#09090b" : "#f6f6f9");
+    syncThemeColor();
   }, [dark]);
   return dark ? "dark" : "light";
 }
@@ -35,7 +40,7 @@ export function useIsDark() {
 }
 
 /** Current time, re-rendering every `ms` while `active`. */
-export function useNow(active: boolean, ms = 250) {
+export function useNow(active: boolean, ms = 1000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!active) return;

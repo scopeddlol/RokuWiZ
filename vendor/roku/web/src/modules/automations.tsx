@@ -1,13 +1,12 @@
-import { Check, Loader2, Pencil, Workflow } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { Check, Loader2 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { MacroIcon } from "@/components/macro-icon";
 import { ModuleCard } from "@/components/module-card";
 import { Button } from "@/components/ui/button";
 import { api, useMacros, type Macro } from "@/lib/api";
+import { toast } from "@/lib/toast";
 import { useUI } from "@/lib/ui";
-import { cn, haptic } from "@/lib/utils";
+import { haptic } from "@/lib/utils";
 
 export function describeSteps(macro: Macro) {
   const ms = macro.steps.reduce((t, s) => t + (s.type === "delay" ? Number(s.value) : 150), 0);
@@ -34,76 +33,42 @@ export function Automations() {
   }
 
   return (
-    <ModuleCard
-      title="Automations"
-      icon={Workflow}
-      action={
-        <Button size="sm" variant="ghost" onClick={() => open("automations")}>
-          <Pencil className="size-3.5" />
-          Edit
-        </Button>
-      }
-    >
+    <ModuleCard title="Automations" action={<Button size="sm" variant="ghost" onClick={() => open("automations")}>Edit</Button>}>
       {isPending ? (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-[68px] animate-pulse rounded-2xl bg-key" />)}
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-16 rounded-[20px] bg-key/60" />)}
         </div>
       ) : !macros?.length ? (
-        <button
-          type="button"
-          onClick={() => open("automations")}
-          className="w-full rounded-2xl border border-dashed p-6 text-sm text-muted-foreground transition-colors hover:bg-key"
-        >
-          Chain keypresses, app launches and delays into one-tap scenes →
-        </button>
+        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+          <p className="text-sm text-muted-foreground">Turn on the TV and open an app with one tap.</p>
+          <Button variant="secondary" onClick={() => open("automations")}>Create one</Button>
+        </div>
       ) : (
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(170px,1fr))]">
+        <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
           {macros.map((macro) => {
             const state = running[macro.name];
             return (
-              <motion.button
+              <button
                 key={macro.name}
                 type="button"
-                whileTap={{ scale: 0.96 }}
                 disabled={state === "run"}
                 onClick={() => run(macro)}
-                className={cn(
-                  "relative flex items-center gap-3 overflow-hidden rounded-2xl bg-key p-3 text-left transition-colors hover:bg-key-hover",
-                  state && "ring-1 ring-primary/60",
-                )}
+                className="key flex min-w-0 items-center gap-3 rounded-[20px] p-3 text-left"
               >
-                {state === "run" && (
-                  <motion.span
-                    className="absolute inset-y-0 left-0 bg-primary/10"
-                    initial={{ width: "0%" }}
-                    animate={{ width: "95%" }}
-                    transition={{ duration: 4, ease: "easeOut" }}
-                  />
-                )}
-                <div className="relative flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary/25 to-fuchsia-500/15 text-primary">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={state ?? "idle"}
-                      initial={{ scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      exit={{ scale: 0.5, opacity: 0 }}
-                      className="flex"
-                    >
-                      {state === "run" ? (
-                        <Loader2 className="size-5 animate-spin" />
-                      ) : state === "done" ? (
-                        <Check className="size-5 text-success" />
-                      ) : (
-                        <MacroIcon icon={macro.icon} />
-                      )}
-                    </motion.span>
-                  </AnimatePresence>
-                </div>
-                <div className="relative min-w-0">
-                  <div className="truncate text-sm font-medium">{macro.name}</div>
-                  <div className="truncate text-xs text-muted-foreground">{describeSteps(macro)}</div>
-                </div>
-              </motion.button>
+                <span className="flex size-10 shrink-0 items-center justify-center text-accent">
+                  {state === "run" ? (
+                    <Loader2 className="size-6 animate-spin" />
+                  ) : state === "done" ? (
+                    <Check className="rise size-6 text-success" />
+                  ) : (
+                    <MacroIcon icon={macro.icon} className="size-6" />
+                  )}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold">{macro.name}</span>
+                  <span className="block truncate text-[13px] text-muted-foreground">{describeSteps(macro)}</span>
+                </span>
+              </button>
             );
           })}
         </div>

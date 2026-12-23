@@ -1,40 +1,39 @@
-import { motion } from "motion/react";
 import * as React from "react";
 import { cn } from "@/lib/utils";
 
-/** iOS-style segmented control with a sliding highlight. */
+/** Segmented control. The highlight slides with a transform only. */
 export function Segmented<T extends string>({
   value,
   onChange,
   options,
-  id,
+  label,
   className,
 }: {
   value: T;
   onChange: (v: T) => void;
   options: { value: T; label: string; icon?: React.ReactNode }[];
-  id: string;
+  label: string;
   className?: string;
 }) {
+  const index = options.findIndex((o) => o.value === value);
   return (
-    <div className={cn("relative grid auto-cols-fr grid-flow-col rounded-xl bg-key p-1", className)}>
+    <div role="group" aria-label={label} className={cn("relative grid auto-cols-fr grid-flow-col rounded-2xl bg-key p-1", className)}>
+      <span
+        aria-hidden
+        className="absolute inset-y-1 left-1 rounded-xl bg-accent transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
+      />
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
+          aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative z-10 flex h-8 items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition-colors",
-            value === o.value ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+            "relative flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors",
+            o.value === value ? "text-accent-foreground" : "text-muted-foreground",
           )}
         >
-          {value === o.value && (
-            <motion.span
-              layoutId={`seg-${id}`}
-              className="absolute inset-0 -z-10 rounded-lg bg-card-solid shadow-sm ring-1 ring-border"
-              transition={{ type: "spring", bounce: 0.2, duration: 0.4 }}
-            />
-          )}
           {o.icon}
           {o.label}
         </button>
