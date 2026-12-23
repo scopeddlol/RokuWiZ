@@ -161,6 +161,16 @@ test('keeps lights apart when replies hide the sender, as Docker Desktop does', 
   assert.deepEqual((await app.get('/api/lights')).lights.map(light => light.brightness), [20, 90]);
   const { data } = await app.post('/api/lights/all', { on: true, brightness: 40 });
   assert.deepEqual(data.lights.map(light => [light.on, light.brightness]), [[true, 40], [true, 40]]);
+
+  // An unplugged light must not hold up the other one, and still ends up offline.
+  lights[1].silent = true;
+  await new Promise(resolve => setTimeout(resolve, 1600));
+  const [first] = (await app.get('/api/lights')).lights;
+  const started = Date.now();
+  assert.equal((await app.post(`/api/lights/${first.id}`, { brightness: 75 })).data.brightness, 75);
+  assert.ok(Date.now() - started < 500, `took ${Date.now() - started} ms`);
+  await new Promise(resolve => setTimeout(resolve, 1500));
+  assert.deepEqual((await app.get('/api/lights')).lights.map(light => light.online), [true, false]);
   await app.stop();
 });
 

@@ -17,6 +17,7 @@ const SCAN_PORT = 4001;
 const REPLY_PORT = 4002;
 const COMMAND_PORT = 4003;
 const STATUS_TIMEOUT = 1200;
+const YIELD_AFTER = 150; // Lights that are working answer well within this.
 const NO_REPLY = 'No response from the light. Check that it has power and that LAN Control is on in the Govee Home app.';
 
 const clampInt = (value, min, max) => Math.min(max, Math.max(min, Math.round(Number(value) || 0)));
@@ -72,9 +73,11 @@ export class GoveeLan {
   // Ask one light at a time until a reply proves that addresses are preserved.
   #sourcesVisible = false;
   #lane = [];
-  #laneBusy = false;
+  #current = null;
+  #closed = false;
 
   async #open() {
+    if (this.#closed) throw new Error('GoKu is shutting down.');
     if (this.#socket) return this.#socket;
     this.#opening ??= new Promise((resolve, reject) => {
       const socket = dgram.createSocket('udp4');
@@ -96,6 +99,7 @@ export class GoveeLan {
   }
 
   close() {
+    this.#closed = true;
     this.#socket?.close();
     this.#socket = null;
   }
@@ -131,28 +135,42 @@ export class GoveeLan {
   status(ip, { urgent = false } = {}) {
     if (this.#sourcesVisible) return this.#readStatus(ip);
     return new Promise((resolve, reject) => {
-      this.#lane[urgent ? 'unshift' : 'push']({ ip, resolve, reject });
+      this.#lane[urgent ? 'unshift' : 'push']({ ip, urgent, resolve, reject });
+      if (urgent) this.#hurry();
       this.#drain();
     });
   }
 
+  /** Don't let a light that is slow or unplugged hold up a change to another one. */
+  #hurry() {
+    const current = this.#current;
+    if (!current || current.urgent) return;
+    setTimeout(() => {
+      if (this.#current !== current || !this.#lane[0]?.urgent) return;
+      this.#lane.push(current);
+      current.pause.abort();
+    }, Math.max(0, YIELD_AFTER - (Date.now() - current.started)));
+  }
+
   async #drain() {
-    if (this.#laneBusy) return;
-    this.#laneBusy = true;
+    if (this.#current) return;
     while (this.#lane.length) {
-      const { ip, resolve, reject } = this.#lane.shift();
+      const { ip, urgent, resolve, reject } = this.#lane.shift();
       const started = Date.now();
-      const read = this.#readStatus(ip);
-      read.then(resolve, reject);
+      const pause = new AbortController();
+      this.#current = { ip, urgent, resolve, reject, started, pause };
+      const read = this.#readStatus(ip, pause.signal);
+      read.then(resolve, error => { if (!pause.signal.aborted) reject(error); });
       if (this.#sourcesVisible) continue;
       await read.catch(() => {});
+      if (pause.signal.aborted) continue;
       // After a repeated question, let the spare answer arrive before asking another light.
       if (!this.#sourcesVisible && Date.now() - started >= 300) await sleep(120);
     }
-    this.#laneBusy = false;
+    this.#current = null;
   }
 
-  async #readStatus(ip) {
+  async #readStatus(ip, signal) {
     await this.#open();
     return new Promise((resolve, reject) => {
       const timers = [];
@@ -164,6 +182,7 @@ export class GoveeLan {
         error ? reject(error) : resolve(status);
       };
       const done = status => finish(null, status);
+      signal?.addEventListener('abort', () => finish(new Error('Paused.')), { once: true });
       if (!this.#pending.has(ip)) this.#pending.set(ip, new Set());
       this.#pending.get(ip).add(done);
       const ask = () => this.#send({ cmd: 'devStatus', data: {} }, COMMAND_PORT, ip).catch(finish);
