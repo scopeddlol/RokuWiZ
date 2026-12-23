@@ -17,7 +17,7 @@ export function PlayKey({ className }: { className?: string }) {
 export function Playback() {
   return (
     <ModuleCard>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="key-row">
         <RemoteKey ecpKey="InstantReplay" label="Instant replay"><RotateCcw /></RemoteKey>
         <RemoteKey ecpKey="Rev" label="Rewind"><Rewind /></RemoteKey>
         <PlayKey />

@@ -20,7 +20,7 @@ export function Segmented<T extends string>({
     <div role="group" aria-label={label} className={cn("relative grid auto-cols-fr grid-flow-col rounded-2xl bg-key p-1", className)}>
       <span
         aria-hidden
-        className="absolute inset-y-1 left-1 rounded-xl bg-accent transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="absolute inset-y-1 left-1 rounded-xl bg-surface-solid transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{ width: `calc((100% - 0.5rem) / ${options.length})`, transform: `translateX(${index * 100}%)` }}
       />
       {options.map((o) => (
@@ -30,8 +30,8 @@ export function Segmented<T extends string>({
           aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "relative flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-semibold transition-colors",
-            o.value === value ? "text-accent-foreground" : "text-muted-foreground",
+            "relative flex h-10 items-center justify-center gap-2 rounded-xl text-sm font-medium transition-colors",
+            o.value === value ? "text-foreground" : "text-muted-foreground",
           )}
         >
           {o.icon}

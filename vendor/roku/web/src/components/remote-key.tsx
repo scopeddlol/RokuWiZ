@@ -47,7 +47,7 @@ export function useHoldKey(ecpKey: string) {
 
 type Props = React.ComponentProps<"button"> & { ecpKey: string; label: string; tone?: "default" | "primary" | "danger" };
 
-const base = "flex h-14 items-center justify-center gap-2 rounded-[18px] text-sm font-semibold [&_svg]:size-[22px]";
+const base = "key key-bare flex h-14 items-center justify-center gap-2 rounded-full text-sm font-medium [&_svg]:size-6 [&_svg]:stroke-[1.6]";
 
 export function RemoteKey({ ecpKey, label, tone = "default", className, children, ...rest }: Props) {
   const cmd = useCommand();
@@ -59,8 +59,7 @@ export function RemoteKey({ ecpKey, label, tone = "default", className, children
       onClick={() => cmd.key(ecpKey)}
       className={cn(
         base,
-        "key",
-        tone === "primary" && "bg-accent text-accent-foreground hover:bg-accent",
+        tone === "primary" && "text-accent",
         tone === "danger" && "text-destructive",
         className,
       )}
@@ -74,7 +73,7 @@ export function RemoteKey({ ecpKey, label, tone = "default", className, children
 export function HoldKey({ ecpKey, label, className, children }: Omit<Props, "tone">) {
   const hold = useHoldKey(ecpKey);
   return (
-    <button type="button" aria-label={label} title={label} {...hold} className={cn(base, "key touch-none", className)}>
+    <button type="button" aria-label={label} title={label} {...hold} className={cn(base, "touch-none", className)}>
       {children}
     </button>
   );

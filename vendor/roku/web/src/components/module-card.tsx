@@ -1,5 +1,4 @@
 import * as React from "react";
-import { cn } from "@/lib/utils";
 
 export function ModuleCard({
   title,
@@ -13,14 +12,14 @@ export function ModuleCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="surface" aria-label={title}>
+    <section aria-label={title}>
       {title && (
-        <header className="surface-head flex h-14 items-center justify-between gap-2 pl-5 pr-3">
-          <h2 className="text-[17px] font-semibold tracking-tight">{title}</h2>
+        <header className="mb-2 flex h-11 items-center justify-between gap-2">
+          <h2 className="text-base font-medium">{title}</h2>
           {action}
         </header>
       )}
-      <div className={cn("surface-body p-4", title && "pt-0", className)}>{children}</div>
+      <div className={className}>{children}</div>
     </section>
   );
 }

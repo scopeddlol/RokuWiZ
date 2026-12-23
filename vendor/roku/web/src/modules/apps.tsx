@@ -29,7 +29,7 @@ export function Apps() {
       title="Apps"
       action={
         apps && (
-          <div className="flex min-w-0 items-center gap-1">
+          <div className="-mr-3 flex min-w-0 items-center gap-1">
             {query !== null && (
               <Input
                 autoFocus
@@ -55,7 +55,7 @@ export function Apps() {
       }
     >
       {!apps ? (
-        <p className="px-1 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {configured ? "Your apps appear here when the TV answers." : "Connect your TV in Settings to see its apps."}
         </p>
       ) : (
@@ -66,16 +66,16 @@ export function Apps() {
                 <AppIcon
                   id={app.id}
                   name={app.name}
-                  className={cn("key aspect-[4/3] w-full rounded-[18px] group-active:scale-95", app.id === activeId && "ring-2 ring-accent")}
+                  className={cn("key aspect-[4/3] w-full rounded-2xl group-active:scale-95", app.id === activeId && "ring-1 ring-accent")}
                 />
-                <span className={cn("mt-1.5 block truncate text-[13px]", app.id === activeId ? "font-semibold" : "text-muted-foreground")}>
+                <span className={cn("mt-1.5 block truncate text-xs", app.id === activeId ? "text-foreground" : "text-muted-foreground")}>
                   {shortName(app.name)}
                 </span>
               </button>
             ))}
           </div>
           {!query && filtered.length > COLLAPSED && (
-            <Button variant="secondary" className="mt-4 w-full" onClick={() => setExpanded(!expanded)}>
+            <Button variant="ghost" className="mt-3 w-full" onClick={() => setExpanded(!expanded)}>
               {expanded ? "Show fewer" : `Show all ${filtered.length} apps`}
             </Button>
           )}

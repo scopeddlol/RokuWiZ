@@ -1,7 +1,7 @@
 import { Power, Tv } from "lucide-react";
 import { AppIcon } from "@/components/app-icon";
 import { Button } from "@/components/ui/button";
-import { iconUrl, useCommand, useStatus, type Status } from "@/lib/api";
+import { useCommand, useStatus, type Status } from "@/lib/api";
 import { useNow } from "@/lib/hooks";
 import { useUI } from "@/lib/ui";
 import { formatTime } from "@/lib/utils";
@@ -43,7 +43,7 @@ export function NowPlaying() {
 
 function Message({ title, text, children }: { title: string; text: string; children?: React.ReactNode }) {
   return (
-    <section className="surface rise flex flex-wrap items-center gap-4 p-5">
+    <section className="rise flex flex-wrap items-center gap-4">
       <Tv className="size-8 shrink-0 text-muted-foreground" strokeWidth={1.6} />
       <div className="min-w-0 flex-1 basis-44">
         <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
@@ -64,27 +64,21 @@ function Playing({ status, updatedAt }: { status: Status; updatedAt: number }) {
   const state = home ? undefined : STATE[player.state ?? ""];
 
   return (
-    <section className="surface rise relative isolate overflow-hidden" aria-label="Now playing">
-      {!home && (
-        // The app's own artwork, washed across the card.
-        <div aria-hidden className="absolute inset-0 -z-10 opacity-25 dark:opacity-30">
-          <img src={iconUrl(app.id!)} alt="" className="size-full scale-150 object-cover blur-2xl" />
-        </div>
-      )}
-      <div className="flex items-center gap-4 p-4 sm:p-5">
+    <section className="rise" aria-label="Now playing">
+      <div className="flex items-center gap-4">
         <AppIcon
           id={app.id ?? ""}
           name={home ? "Roku" : name}
-          className="size-[72px] shrink-0 rounded-[22px] bg-surface-solid"
-          logoClassName="size-11"
+          className="size-16 shrink-0 rounded-2xl bg-key"
+          logoClassName="size-9"
         />
         <div className="min-w-0 flex-1">
-          <h2 className="truncate text-2xl font-bold tracking-tight">{name}</h2>
+          <h2 className="truncate text-2xl font-semibold tracking-tight">{name}</h2>
           <p className="truncate text-sm text-muted-foreground">
             {[state, status.device?.name || "Roku TV", app.screensaver && "screensaver"].filter(Boolean).join(" · ")}
           </p>
         </div>
-        {state && <PlayKey className="size-14 shrink-0 rounded-full" />}
+        {state && <PlayKey className="-mr-3 size-14 shrink-0" />}
       </div>
       {state && player.position_ms != null && !!player.duration_ms && (
         <Position position={player.position_ms} duration={player.duration_ms} playing={player.state === "play"} updatedAt={updatedAt} />
@@ -97,9 +91,9 @@ function Position({ position, duration, playing, updatedAt }: { position: number
   const now = useNow(playing);
   const current = Math.min(duration, position + (playing ? Math.max(0, now - updatedAt) : 0));
   return (
-    <div className="flex items-center gap-3 px-5 pb-5 text-[13px] tabular-nums text-muted-foreground">
+    <div className="flex items-center mt-4 gap-3 text-xs tabular-nums text-muted-foreground">
       <span>{formatTime(current)}</span>
-      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
+      <div className="h-0.5 flex-1 overflow-hidden rounded-full bg-foreground/15">
         <div
           key={updatedAt}
           className="progress h-full rounded-full bg-accent"

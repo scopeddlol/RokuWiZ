@@ -30,13 +30,13 @@ export function Lights() {
       title="Lights"
       action={
         online.length > 1 && (
-          <Button size="sm" variant="ghost" onClick={() => { haptic(); changeLight(qc, "all", { on: !anyOn }); }}>
+          <Button size="sm" variant="ghost" className="-mr-3" onClick={() => { haptic(); changeLight(qc, "all", { on: !anyOn }); }}>
             {anyOn ? "Turn all off" : "Turn all on"}
           </Button>
         )
       }
     >
-      <div className={cn("grid gap-2.5", lights.length > 1 && "grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(200px,1fr))]")}>
+      <div className={cn("grid gap-2.5", lights.length > 1 && "grid-cols-2 xl:grid-cols-[repeat(auto-fit,minmax(168px,1fr))]")}>
         {lights.map((light) => <LightTile key={light.id} light={light} />)}
       </div>
     </ModuleCard>
@@ -45,7 +45,7 @@ export function Lights() {
 
 export function NoLights({ onFind }: { onFind: () => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-4 px-1">
+    <div className="flex flex-wrap items-center gap-4">
       <p className="min-w-0 flex-1 basis-52 text-sm text-muted-foreground">
         Turn on LAN Control for each light in the Govee Home app, then let GoKu find them.
       </p>
@@ -70,10 +70,10 @@ function LightTile({ light }: { light: Light }) {
   }
 
   return (
-    <div className="lamp relative isolate overflow-hidden rounded-[22px] bg-key shadow-key" style={lampVars(light)}>
+    <div className="lamp relative isolate overflow-hidden rounded-2xl bg-key" style={lampVars(light)}>
       <div
         aria-hidden
-        className="absolute inset-0 -z-10 origin-left bg-(--lamp) transition-[transform,opacity] duration-200 ease-out"
+        className="absolute inset-0 -z-10 origin-left bg-(--lamp)/20 transition-[transform,opacity] duration-200 ease-out"
         style={{ transform: `scaleX(${lit ? light.brightness / 100 : 0})`, opacity: lit ? 1 : 0 }}
       />
       <button
@@ -81,7 +81,7 @@ function LightTile({ light }: { light: Light }) {
         aria-pressed={light.on}
         aria-label={`${name}, ${!light.online ? "not responding" : light.on ? `on at ${light.brightness}%` : "off"}`}
         disabled={!light.online}
-        className="flex h-[116px] w-full touch-pan-y flex-col items-start justify-between p-4 text-left"
+        className="flex h-[108px] w-full touch-pan-y flex-col items-start justify-between p-4 text-left"
         onPointerDown={(e) => {
           drag.current = { x: e.clientX, from: light.on ? light.brightness : 0, width: e.currentTarget.offsetWidth, moved: false };
         }}
@@ -105,44 +105,22 @@ function LightTile({ light }: { light: Light }) {
           changeLight(qc, light.id, { on: !light.on });
         }}
       >
-        <Lightbulb className={cn("size-7", lit ? "fill-(--lamp-ink) text-(--lamp-ink)" : "text-muted-foreground")} strokeWidth={1.8} />
+        <Lightbulb className={cn("size-6", lit ? "fill-(--lamp) text-(--lamp)" : "text-muted-foreground")} strokeWidth={1.6} />
         <span className="w-full min-w-0">
-          <TileText lit={lit} level={light.brightness} title={name} detail={!light.online ? "Not responding" : light.on ? `${light.brightness}%` : "Off"} />
+          <span className="block truncate font-medium">{name}</span>
+          <span className="block truncate text-[13px] tabular-nums text-muted-foreground">
+            {!light.online ? "Not responding" : light.on ? `${light.brightness}%` : "Off"}
+          </span>
         </span>
       </button>
       <button
         type="button"
         aria-label={`Color and settings for ${name}`}
         onClick={details}
-        className={cn("absolute right-1.5 top-1.5 flex size-11 items-center justify-center rounded-2xl", lit && light.brightness > 88 ? "text-(--lamp-ink)" : "text-foreground/80")}
+        className="absolute right-1 top-1 flex size-11 items-center justify-center text-muted-foreground hover:text-foreground"
       >
-        <SlidersHorizontal className="size-5" />
+        <SlidersHorizontal className="size-[18px]" strokeWidth={1.6} />
       </button>
     </div>
-  );
-}
-
-/** The words are drawn twice and cut at the fill's edge, so both halves keep their contrast. */
-function TileText({ lit, level, title, detail }: { lit: boolean; level: number; title: string; detail: string }) {
-  const text = (
-    <>
-      <span className="block truncate font-semibold">{title}</span>
-      <span className="block truncate text-[13px] tabular-nums opacity-80">{detail}</span>
-    </>
-  );
-  return (
-    <span className="relative block">
-      <span className="block">{text}</span>
-      {lit && (
-        <span
-          aria-hidden
-          className="absolute inset-0 bg-(--lamp) text-(--lamp-ink)"
-          // The tile has 1rem of padding on each side of these words.
-          style={{ clipPath: `inset(0 calc(100% + 1rem - (100% + 2rem) * ${level / 100}) 0 0)` }}
-        >
-          {text}
-        </span>
-      )}
-    </span>
   );
 }

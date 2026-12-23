@@ -41,17 +41,15 @@ export function Inputs() {
             <button
               key={input.id}
               type="button"
+              title={portLabel(input.id)}
               aria-pressed={active}
               onClick={() => cmd.launch(input.id)}
-              className={cn("key flex min-w-0 items-center gap-3 rounded-[20px] p-3 text-left", active && "ring-2 ring-accent")}
+              className={cn("key flex min-w-0 items-center gap-3 h-14 rounded-2xl px-4 text-left", active && "ring-1 ring-accent")}
             >
-              <span className="flex size-10 shrink-0 items-center justify-center text-muted-foreground [&_img]:size-7 [&_svg]:size-6">
+              <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground [&_img]:size-6 [&_svg]:size-5">
                 <PortIcon id={input.id} name={input.name} />
               </span>
-              <span className="min-w-0">
-                <span className="block truncate text-sm font-semibold">{input.name}</span>
-                <span className="block text-[13px] text-muted-foreground">{portLabel(input.id)}</span>
-              </span>
+              <span className="min-w-0 truncate text-sm font-medium">{input.name}</span>
             </button>
           );
         })}

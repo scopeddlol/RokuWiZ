@@ -1,4 +1,4 @@
-import { Settings2, SlidersVertical } from "lucide-react";
+import { Settings2 } from "lucide-react";
 import { useStatus, type Status } from "@/lib/api";
 import { useUI } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -27,19 +27,15 @@ export function Header() {
     <header className="pt-safe">
       {/* Keeps the phone's clock readable while the page scrolls under it. */}
       <div aria-hidden className="fixed inset-x-0 top-0 z-40 h-[env(safe-area-inset-top)] bg-background/85" />
-      <div className="px-safe mx-auto flex h-[72px] max-w-7xl items-center gap-3">
-        <img src="/icons/app.svg" alt="" width={40} height={40} className="size-10" />
+      <div className="px-safe mx-auto flex h-20 max-w-6xl items-center gap-3">
         <div className="min-w-0 flex-1 leading-tight">
-          <div className="text-[19px] font-bold tracking-tight">GoKu</div>
+          <div className="text-lg font-semibold tracking-tight">GoKu</div>
           <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground" role="status">
             <span className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])} />
             <span className="truncate">{text}</span>
           </div>
         </div>
-        <Button variant="ghost" size="icon" onClick={() => open("customize")} aria-label="Customize layout" title="Customize layout">
-          <SlidersVertical className="size-5" />
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => open("settings")} aria-label="Settings" title="Settings">
+        <Button variant="ghost" size="icon" onClick={() => open("settings")} aria-label="Settings" title="Settings" className="-mr-3">
           <Settings2 className="size-5" />
         </Button>
       </div>

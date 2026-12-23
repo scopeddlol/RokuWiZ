@@ -18,9 +18,9 @@ function Wedge({ wedge: { key, Icon, clip, pos, light } }: { wedge: (typeof WEDG
       <span
         aria-hidden
         className="absolute inset-0 rounded-full opacity-0 transition-opacity duration-300 group-data-held:opacity-100 group-data-held:duration-0"
-        style={{ background: `radial-gradient(circle at ${light}, var(--accent), transparent 46%)` }}
+        style={{ background: `radial-gradient(circle at ${light}, color-mix(in oklab, var(--accent) 45%, transparent), transparent 50%)` }}
       />
-      <Icon className={cn("absolute size-8 text-foreground/75 group-data-held:text-accent-foreground", pos)} />
+      <Icon strokeWidth={1.6} className={cn("absolute size-6 text-foreground/70", pos)} />
     </button>
   );
 }
@@ -29,22 +29,18 @@ export function Navigation() {
   const ok = useHoldKey("Select");
   return (
     <ModuleCard>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="key-row">
         <RemoteKey ecpKey="Back" label="Back"><ArrowLeft /></RemoteKey>
         <RemoteKey ecpKey="Home" label="Home"><House /></RemoteKey>
         <RemoteKey ecpKey="Info" label="Options (*)"><Asterisk /></RemoteKey>
       </div>
-      {/* A lit rim around the pad, in the colour of the room. */}
-      <div
-        className="relative mx-auto mt-4 aspect-square w-[min(100%,18.5rem,42dvh)] rounded-full bg-key"
-        style={{ boxShadow: "0 0 0 2px var(--accent), 0 0 34px -6px var(--accent), inset 0 0 28px -14px var(--accent)" }}
-      >
+      <div className="relative mx-auto mt-5 aspect-square w-[min(100%,17.5rem,42dvh)] rounded-full bg-key">
         {WEDGES.map((wedge) => <Wedge key={wedge.key} wedge={wedge} />)}
         <button
           type="button"
           aria-label="OK"
           {...ok}
-          className="absolute inset-[30%] touch-none rounded-full bg-accent text-xl font-bold text-accent-foreground shadow-[0_0_0_8px_var(--surface-solid)] transition-transform data-held:scale-90"
+          className="absolute inset-[31%] touch-none rounded-full bg-background text-base font-medium transition-[transform,background-color] data-held:scale-95 data-held:bg-key-hover"
         >
           OK
         </button>

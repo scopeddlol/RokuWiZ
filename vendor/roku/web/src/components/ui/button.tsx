@@ -24,7 +24,7 @@ export function Button({ className, variant = "default", size = "default", type 
     <button
       type={type}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-sm font-semibold transition-[transform,background-color,color,filter] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg:not([class*='size-'])]:size-[18px] [&_svg]:shrink-0",
+        "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-sm font-medium transition-[transform,background-color,color,filter] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 [&_svg:not([class*='size-'])]:size-[18px] [&_svg]:shrink-0",
         VARIANTS[variant],
         SIZES[size],
         className,

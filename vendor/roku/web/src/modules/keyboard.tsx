@@ -27,7 +27,7 @@ export function Keyboard() {
 
   return (
     <ModuleCard>
-      <form onSubmit={send} className="flex gap-2.5">
+      <form onSubmit={send} className="flex items-center gap-1">
         <div className="relative min-w-0 flex-1">
           <Input
             value={text}
@@ -38,16 +38,16 @@ export function Keyboard() {
             autoComplete="off"
             autoCapitalize="none"
             enterKeyHint="send"
-            className="h-14 rounded-[18px] pr-14"
+            className="h-12 rounded-full pl-5 pr-12"
           />
           {text && (
-            <Button type="submit" size="icon" className="absolute right-1.5 top-1.5" disabled={sending} aria-label="Send text">
+            <Button type="submit" size="icon" className="absolute right-1 top-1 size-10 rounded-full" disabled={sending} aria-label="Send text">
               <SendHorizontal />
             </Button>
           )}
         </div>
-        <RemoteKey ecpKey="Search" label="Search on the TV" className="w-14 shrink-0"><Search /></RemoteKey>
-        <RemoteKey ecpKey="Backspace" label="Delete a letter on the TV" className="w-14 shrink-0"><Delete /></RemoteKey>
+        <RemoteKey ecpKey="Search" label="Search on the TV" className="w-12 shrink-0"><Search /></RemoteKey>
+        <RemoteKey ecpKey="Backspace" label="Delete a letter on the TV" className="w-12 shrink-0"><Delete /></RemoteKey>
       </form>
     </ModuleCard>
   );

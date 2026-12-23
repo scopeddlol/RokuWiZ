@@ -39,46 +39,41 @@
   --glow-b: oklch(0.62 0.12 195);
   --lit: 0.35;
 
-  --background: oklch(0.955 calc(0.012 + var(--chroma) * 0.06) var(--hue));
+  --background: oklch(0.985 calc(var(--chroma) * 0.03) var(--hue));
   --foreground: oklch(0.22 0.025 var(--hue));
-  --surface: oklch(0.99 0.004 var(--hue));
-  --surface-solid: oklch(0.985 0.005 var(--hue));
+    --surface-solid: oklch(0.985 0.005 var(--hue));
   --muted-foreground: oklch(0.47 0.025 var(--hue));
   --border: oklch(0.25 0.03 var(--hue) / 0.1);
-  --key: oklch(0.935 0.014 var(--hue));
-  --key-hover: oklch(0.905 0.02 var(--hue));
-  --key-edge: oklch(1 0 0 / 0.9);
+  --key: oklch(0.945 calc(var(--chroma) * 0.05) var(--hue));
+  --key-hover: oklch(0.915 calc(var(--chroma) * 0.07) var(--hue));
   --accent: oklch(0.47 calc(var(--chroma) * 0.95) var(--hue));
   --accent-foreground: oklch(0.99 0.005 var(--hue));
   --success: oklch(0.56 0.14 155);
   --warning: oklch(0.6 0.13 75);
   --destructive: oklch(0.54 0.2 20);
-  --glow-strength: 0.7;
+  --glow-strength: 0.2;
 }
 
 .dark {
-  --background: oklch(0.15 calc(0.008 + var(--chroma) * 0.08) var(--hue));
+  --background: oklch(0.135 calc(var(--chroma) * 0.05) var(--hue));
   --foreground: oklch(0.965 0.008 var(--hue));
-  --surface: oklch(0.22 calc(0.01 + var(--chroma) * 0.1) var(--hue) / 0.78);
-  --surface-solid: oklch(0.205 calc(0.01 + var(--chroma) * 0.1) var(--hue));
-  --muted-foreground: oklch(0.74 0.022 var(--hue));
+  --surface-solid: oklch(0.175 calc(var(--chroma) * 0.06) var(--hue));
+  --muted-foreground: oklch(0.68 0.012 var(--hue));
   --border: oklch(1 0 0 / 0.08);
-  --key: oklch(0.29 calc(0.012 + var(--chroma) * 0.12) var(--hue));
-  --key-hover: oklch(0.335 calc(0.014 + var(--chroma) * 0.14) var(--hue));
-  --key-edge: oklch(1 0 0 / 0.07);
+  --key: oklch(0.215 calc(var(--chroma) * 0.08) var(--hue));
+  --key-hover: oklch(0.255 calc(var(--chroma) * 0.1) var(--hue));
   --accent: oklch(0.85 var(--chroma) var(--hue));
   --accent-foreground: oklch(0.2 0.04 var(--hue));
   --success: oklch(0.8 0.16 155);
   --warning: oklch(0.83 0.13 80);
   --destructive: oklch(0.73 0.16 20);
-  --glow-strength: 0.62;
+  --glow-strength: 0.3;
 }
 
 @theme inline {
   --font-sans: "Onest", ui-sans-serif, system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-surface: var(--surface);
   --color-surface-solid: var(--surface-solid);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
@@ -89,7 +84,6 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
-  --shadow-key: inset 0 1px 0 var(--key-edge);
 }
 
 @layer base {
@@ -123,7 +117,7 @@
   }
 }
 
-/* Light falling into the page from the top. Two plain gradients on their own
+/* Light falling into the page from the top. Plain gradients on their own
    layer: no blur filters, so scrolling stays cheap on phones. */
 .room-glow {
   position: fixed;
@@ -139,21 +133,20 @@
 }
 
 @layer components {
-  .surface {
-    @apply rounded-[28px] bg-surface;
-    box-shadow: inset 0 1px 0 var(--key-edge);
-  }
-
   .key {
     @apply bg-key text-foreground;
-    box-shadow: var(--shadow-key);
     transition: transform 0.12s ease-out, background-color 0.12s ease-out;
   }
   @media (hover: hover) {
     .key:hover { background-color: var(--key-hover); }
   }
+  /* On the remote only the pad has a shape; the other keys are bare symbols. */
+  /* Rows of keys line up with the edges of the pad. */
+  .key-row { @apply mx-auto flex w-[min(100%,17.5rem)] justify-between; }
+  .key-row > * { width: 3.5rem; }
+  .key-bare { background-color: transparent; }
   .key:active, .key[data-held] {
-    background-color: color-mix(in oklab, var(--accent) 34%, var(--key));
+    background-color: color-mix(in oklab, var(--accent) 22%, var(--key));
     transform: scale(0.95);
   }
 
@@ -162,9 +155,9 @@
     appearance: none;
     display: block;
     width: 100%;
-    height: 3.5rem;
+    height: 2.75rem;
     margin: 0;
-    border-radius: 1.25rem;
+    border-radius: 1rem;
     cursor: pointer;
     touch-action: pan-y;
     background: linear-gradient(90deg, var(--lamp) var(--fill), var(--key) var(--fill));
@@ -172,30 +165,21 @@
   .lamp-range::-webkit-slider-thumb {
     appearance: none;
     width: 1.5rem;
-    height: 3.5rem;
-    background: linear-gradient(var(--lamp-ink), var(--lamp-ink)) center / 4px 1.5rem no-repeat;
+    height: 2.75rem;
+    background: transparent;
   }
   .lamp-range::-moz-range-thumb {
     border: 0;
     border-radius: 0;
     width: 1.5rem;
-    height: 3.5rem;
-    background: linear-gradient(var(--lamp-ink), var(--lamp-ink)) center / 4px 1.5rem no-repeat;
+    height: 2.75rem;
+    background: transparent;
   }
 }
-
-/* Outside the layers on purpose, so these win over the modules' own utilities. */
-/* The remote reads as one object: its modules lose their own surfaces. */
-.handset { padding: 1rem; }
-.handset > * + * { margin-top: 0.75rem; }
-.handset .surface { background: none; box-shadow: none; border-radius: 0; }
-.handset .surface-body { padding: 0; }
-.handset .surface-head { padding-inline: 0.25rem; }
 
 /* One light's own colour, set by its hue and chroma. */
 .lamp {
   --lamp: oklch(0.83 var(--lc) var(--lh));
-  --lamp-ink: oklch(0.25 0.04 var(--lh));
 }
 .dark .lamp {
   --lamp: oklch(0.8 var(--lc) var(--lh));

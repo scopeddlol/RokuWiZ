@@ -33,13 +33,13 @@ export function Automations() {
   }
 
   return (
-    <ModuleCard title="Automations" action={<Button size="sm" variant="ghost" onClick={() => open("automations")}>Edit</Button>}>
+    <ModuleCard title="Automations" action={<Button size="sm" variant="ghost" className="-mr-3" onClick={() => open("automations")}>Edit</Button>}>
       {isPending ? (
         <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => <div key={i} className="h-16 rounded-[20px] bg-key/60" />)}
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-14 rounded-2xl bg-key/60" />)}
         </div>
       ) : !macros?.length ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-1">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted-foreground">Turn on the TV and open an app with one tap.</p>
           <Button variant="secondary" onClick={() => open("automations")}>Create one</Button>
         </div>
@@ -53,21 +53,18 @@ export function Automations() {
                 type="button"
                 disabled={state === "run"}
                 onClick={() => run(macro)}
-                className="key flex min-w-0 items-center gap-3 rounded-[20px] p-3 text-left"
+                className="key flex min-w-0 items-center gap-3 h-14 rounded-2xl px-4 text-left"
               >
-                <span className="flex size-10 shrink-0 items-center justify-center text-accent">
+                <span className="flex size-6 shrink-0 items-center justify-center text-muted-foreground">
                   {state === "run" ? (
-                    <Loader2 className="size-6 animate-spin" />
+                    <Loader2 className="size-5 animate-spin" />
                   ) : state === "done" ? (
-                    <Check className="rise size-6 text-success" />
+                    <Check className="rise size-5 text-success" />
                   ) : (
-                    <MacroIcon icon={macro.icon} className="size-6" />
+                    <MacroIcon icon={macro.icon} className="size-5" />
                   )}
                 </span>
-                <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold">{macro.name}</span>
-                  <span className="block truncate text-[13px] text-muted-foreground">{describeSteps(macro)}</span>
-                </span>
+                <span className="min-w-0 truncate text-sm font-medium">{macro.name}</span>
               </button>
             );
           })}

@@ -3,6 +3,7 @@ import { Check, Loader2, Monitor, Moon, Radar, Sun, Tv } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { usePrefs, type Theme } from "@/lib/store";
+import { useUI } from "@/lib/ui";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { InstallApp } from "./install-app";
@@ -20,6 +21,7 @@ export function SettingsSheet({ open, onOpenChange }: { open: boolean; onOpenCha
         <TvSection />
         <Section title="Appearance">
           <ThemePicker />
+          <Button variant="secondary" className="mt-3 w-full" onClick={() => useUI.getState().open("customize")}>Choose what to show</Button>
         </Section>
         <Section title="Install on this device"><InstallApp /></Section>
         <Section title="About">

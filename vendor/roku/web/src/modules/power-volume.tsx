@@ -5,7 +5,7 @@ import { HoldKey, RemoteKey } from "@/components/remote-key";
 export function PowerVolume() {
   return (
     <ModuleCard>
-      <div className="grid grid-cols-4 gap-2.5">
+      <div className="key-row">
         <RemoteKey ecpKey="Power" label="Power" tone="danger"><Power /></RemoteKey>
         <RemoteKey ecpKey="VolumeMute" label="Mute"><VolumeX /></RemoteKey>
         <HoldKey ecpKey="VolumeDown" label="Volume down"><Volume1 /></HoldKey>

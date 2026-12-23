@@ -28,12 +28,12 @@ export default function App() {
     <>
       <div className="room-glow" aria-hidden />
       <Header />
-      <main className="px-safe mx-auto max-w-7xl pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-1 lg:pb-6">
+      <main className="px-safe mx-auto max-w-6xl pb-[calc(6.5rem+env(safe-area-inset-bottom))] pt-1 lg:pb-6">
         <ConnectionNotice />
         {/* Without the server nothing here would respond, so nothing pretends to. */}
         <div inert={lost} className={cn("transition-opacity", lost && "opacity-40")}>
         {isDesktop ? (
-          <div className="grid grid-cols-[360px_minmax(0,1fr)] items-start gap-5">
+          <div className="grid grid-cols-[320px_minmax(0,1fr)] items-start gap-16">
             <div className="sticky top-4"><Zone zone="remote" /></div>
             <Zone zone="dashboard" />
           </div>
@@ -69,7 +69,7 @@ function ConnectionNotice() {
   const { isError, isFetching, refetch } = useStatus(isConfigured);
   if (!isError) return null;
   return (
-    <div role="alert" className="surface rise mx-auto mb-4 flex max-w-xl flex-wrap items-center gap-4 p-5 lg:max-w-none">
+    <div role="alert" className="rise mx-auto mb-8 flex max-w-xl flex-wrap items-center gap-4 rounded-3xl bg-key p-5 lg:max-w-none">
       <WifiOff className="size-7 shrink-0 text-warning" />
       <div className="min-w-0 flex-1 basis-52">
         <h2 className="font-semibold">Can't reach GoKu at home</h2>
@@ -90,14 +90,14 @@ function Zone({ zone }: { zone: Zone }) {
 
   if (!shown.length) {
     return (
-      <div className="surface p-8 text-center">
+      <div className="py-10 text-center">
         <p className="mb-4 text-muted-foreground">Every module here is hidden.</p>
         <Button variant="secondary" onClick={() => open("customize")}>Choose modules</Button>
       </div>
     );
   }
   return (
-    <div className={zone === "remote" ? "surface handset" : "flex flex-col gap-4"}>
+    <div className={zone === "remote" ? "space-y-5" : "space-y-10"}>
       {shown.map((id) => {
         const Component = MODULE_BY_ID[id].component;
         return <Component key={id} />;
@@ -115,15 +115,9 @@ const TABS: { tab: Tab; label: string; icon: typeof House }[] = [
 function TabBar() {
   const tab = useUI((s) => s.tab);
   const go = useUI((s) => s.go);
-  const index = TABS.findIndex((t) => t.tab === tab);
   return (
-    <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 bg-gradient-to-t from-background from-40% to-transparent px-4 pt-8">
-      <div className="relative mx-auto grid max-w-sm grid-cols-3 rounded-[24px] bg-surface-solid p-1.5 shadow-[0_12px_40px_-12px_rgb(0_0_0/0.5)] ring-1 ring-border">
-        <span
-          aria-hidden
-          className="absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/3)] rounded-[18px] bg-accent transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{ transform: `translateX(${index * 100}%)` }}
-        />
+    <nav aria-label="Main" className="pb-safe fixed inset-x-0 bottom-0 z-40 bg-background px-4 pt-2">
+      <div className="mx-auto grid max-w-sm grid-cols-3">
         {TABS.map(({ tab: id, label, icon: Icon }) => (
           <button
             key={id}
@@ -131,11 +125,11 @@ function TabBar() {
             aria-current={id === tab ? "page" : undefined}
             onClick={() => go(id)}
             className={cn(
-              "relative flex h-12 items-center justify-center gap-2 rounded-[18px] text-sm font-semibold transition-colors",
-              id === tab ? "text-accent-foreground" : "text-muted-foreground",
+              "flex h-13 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
+              id === tab ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            <Icon className="size-5" />
+            <Icon className={cn("size-6", id === tab && "text-accent")} strokeWidth={1.6} />
             {label}
           </button>
         ))}

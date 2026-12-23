@@ -32,7 +32,7 @@ export function LightEditor() {
   const online = lights.filter((l) => l.online);
   if (!lights.length) {
     if (isError) return null;
-    return <div className="surface p-5"><NoLights onFind={() => open("settings")} /></div>;
+    return <NoLights onFind={() => open("settings")} />;
   }
 
   const all = picked === "all" && online.length > 1;
@@ -46,16 +46,16 @@ export function LightEditor() {
   const set = (change: LightChange) => changeLight(qc, target, dark ? { on: true, ...change } : change);
 
   return (
-    <div className="lamp space-y-5" style={lampVars(light)}>
+    <div className="lamp space-y-7" style={lampVars(light)}>
       {lights.length > 1 && (
-        <div className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4" role="group" aria-label="Which light">
+        <div className="scrollbar-none -mx-4 flex gap-6 overflow-x-auto px-4" role="group" aria-label="Which light">
           {[...(online.length > 1 ? [{ id: "all", label: "All lights" }] : []), ...lights.map((l) => ({ id: l.id, label: lightName(l) }))].map((l) => (
             <button
               key={l.id}
               type="button"
               aria-pressed={l.id === target}
               onClick={() => { pick(l.id); setWanted(null); }}
-              className={cn("h-11 max-w-48 shrink-0 truncate rounded-2xl px-4 text-sm font-semibold", l.id === target ? "bg-accent text-accent-foreground" : "bg-key text-muted-foreground")}
+              className={cn("h-11 max-w-48 shrink-0 truncate text-sm font-medium transition-colors", l.id === target ? "text-foreground" : "text-muted-foreground")}
             >
               {l.label}
             </button>
@@ -65,7 +65,7 @@ export function LightEditor() {
 
       <div className="flex items-center justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="truncate text-2xl font-bold tracking-tight">{all ? "All lights" : lightName(light)}</h2>
+          <h2 className="truncate text-2xl font-semibold tracking-tight">{all ? "All lights" : lightName(light)}</h2>
           <p className="text-sm text-muted-foreground" role="status">
             {!light.online ? "Not responding" : !on ? "Off" : `${light.brightness}% · ${light.color ? "color" : `${light.temp ?? 2700} K white`}`}
           </p>
@@ -73,19 +73,19 @@ export function LightEditor() {
         {light.online && (
           <Button
             size="icon"
-            variant={on ? "default" : "secondary"}
-            className="size-14 rounded-full"
+            variant="secondary"
+            className={cn("size-12 rounded-full", on && "text-accent")}
             aria-label={on ? "Turn off" : "Turn on"}
             aria-pressed={on}
             onClick={() => { haptic(); changeLight(qc, target, { on: !on }); }}
           >
-            <Power className="size-6" />
+            <Power className="size-5" strokeWidth={1.8} />
           </Button>
         )}
       </div>
 
       {!light.online ? (
-        <div className="surface space-y-4 p-5">
+        <div className="space-y-4">
           <p className="text-muted-foreground">
             GoKu keeps trying. Check that the light has power, and that LAN Control is on for it in the Govee Home app.
           </p>
@@ -101,7 +101,7 @@ export function LightEditor() {
             options={[{ value: "color", label: "Color" }, { value: "white", label: "White" }]}
           />
           <label className="block">
-            <span className="mb-2 flex justify-between text-sm font-semibold">
+            <span className="mb-2 flex justify-between text-sm font-medium">
               Brightness <output className="tabular-nums text-muted-foreground">{light.brightness}%</output>
             </span>
             <input
@@ -115,15 +115,15 @@ export function LightEditor() {
               style={{ "--fill": `calc(${light.brightness}% + ${(0.75 * (100 - 2 * light.brightness)) / 100}rem)` } as React.CSSProperties}
             />
           </label>
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-6">
             {MOODS.map(({ name, change }) => (
               <button
                 key={name}
                 type="button"
                 onClick={() => { haptic(); set(change); setWanted(null); }}
-                className="key flex h-14 items-center gap-2.5 rounded-[18px] px-3.5 text-sm font-semibold"
+                className="group flex flex-col items-center gap-2 py-1 text-xs text-muted-foreground"
               >
-                <span aria-hidden className="size-4 shrink-0 rounded-full" style={{ background: css(change.color ?? kelvinToRgb(change.temp!)) }} />
+                <span aria-hidden className="size-9 rounded-full transition-transform group-active:scale-90" style={{ background: css(change.color ?? kelvinToRgb(change.temp!)) }} />
                 {name}
               </button>
             ))}
@@ -187,12 +187,12 @@ function Disc({ mode, rgb, temp, dim, onColor, onTemp }: {
       onKeyDown={onKeyDown}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); at(e); }}
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) at(e); }}
-      className={cn("relative mx-auto aspect-square w-[min(84%,20rem,33dvh)] cursor-pointer touch-none rounded-full transition-opacity", dim && "opacity-50")}
-      style={{ background: mode === "color" ? WHEEL : WHITES, boxShadow: `0 0 70px -14px ${css(rgb)}` }}
+      className={cn("relative mx-auto aspect-square w-[min(76%,18rem,32dvh)] cursor-pointer touch-none rounded-full transition-opacity", dim && "opacity-50")}
+      style={{ background: mode === "color" ? WHEEL : WHITES }}
     >
       <span
         aria-hidden
-        className="absolute size-11 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white shadow-[0_2px_12px_rgb(0_0_0/0.5)]"
+        className="absolute size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-3 border-white shadow-[0_1px_6px_rgb(0_0_0/0.4)]"
         style={{ left: `${x}%`, top: `${y}%`, background: mode === "color" ? css(hsToRgb(h, s)) : css(kelvinToRgb(temp)) }}
       />
     </div>
