@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { GoveeLan } from './govee.mjs';
 import { Lights, UserError, validateChange, validateIp, validateSubnet } from './lights.mjs';
@@ -173,7 +174,14 @@ export async function createApp({
   });
   server.on('close', () => lan.close());
   // On first start, pick up the lights that are already on the network.
-  if (autoScan) likelySubnets('').then(subnets => lights.scan({ subnets, add: !hasSaved })).catch(error => console.error(`Light scan: ${error.message}`));
+  if (autoScan) (async () => {
+    // The Roku service starts at the same time, and the TV's address tells us which network to search.
+    for (let tries = 0; tries < 10; tries++) {
+      if (await fetch(new URL('/api/health', rokuUrl), { signal: AbortSignal.timeout(1000) }).then(response => response.ok, () => false)) break;
+      await sleep(500);
+    }
+    await lights.scan({ subnets: await likelySubnets(''), add: !hasSaved });
+  })().catch(error => console.error(`Light scan: ${error.message}`));
   return server;
 }
 
