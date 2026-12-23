@@ -179,7 +179,7 @@
 
 /* One light's own colour, set by its hue and chroma. */
 .lamp {
-  --lamp: oklch(0.83 var(--lc) var(--lh));
+  --lamp: oklch(0.75 var(--lc) var(--lh));
 }
 .dark .lamp {
   --lamp: oklch(0.8 var(--lc) var(--lh));
